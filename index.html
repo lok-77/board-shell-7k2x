@@ -1,0 +1,801 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>❄️ 三方私密聊天室</title>
+  <style>
+    :root {
+      --bg: #eef2f6;
+      --panel: #ffffff;
+      --sidebar: #0f172a;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --me-bg: #2563eb;
+      --me-text: #ffffff;
+      --ag-accent: #0284c7;
+      --ag-soft: #ffffff;
+      --ag-border: #bae6fd;
+      --muse-accent: #7c3aed;
+      --muse-soft: #ffffff;
+      --muse-border: #e9d5ff;
+      --danger: #e11d48;
+      --green: #16a34a;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0; height: 100%; height: 100dvh; overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      background: var(--bg); color: var(--text); font-size: 14px;
+    }
+    .layout { display: flex; height: 100%; height: 100dvh; width: 100vw; overflow: hidden; }
+
+    /* Desktop Sidebar / Mobile Drawer */
+    .sidebar {
+      width: 270px; flex-shrink: 0; background: var(--sidebar); color: #e2e8f0;
+      display: flex; flex-direction: column; border-right: 1px solid #1e293b;
+      transition: transform 0.22s ease;
+    }
+    .sb-head {
+      padding: 14px 14px 12px; border-bottom: 1px solid #1e293b;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .sb-brand { font-size: 15px; font-weight: 800; color: #fff; }
+    .sb-sub { font-size: 11px; color: #94a3b8; margin-top: 2px; }
+    .icon-btn {
+      border: 1px solid #334155; background: #1e293b; color: #e2e8f0;
+      border-radius: 8px; padding: 5px 9px; font-size: 12px; cursor: pointer;
+    }
+    .new-room-btn {
+      margin: 10px 12px 6px; padding: 9px 12px; border-radius: 10px;
+      border: 1px dashed #475569; background: rgba(59,130,246,0.16); color: #93c5fd;
+      font-weight: 700; font-size: 13px; cursor: pointer; text-align: center;
+    }
+    .room-list { flex: 1; overflow-y: auto; padding: 4px 8px 16px; }
+    .room-group { font-size: 11px; font-weight: 700; color: #64748b; padding: 10px 8px 5px; }
+    .room-item { padding: 10px; border-radius: 10px; cursor: pointer; margin-bottom: 4px; }
+    .room-item:hover { background: #1e293b; }
+    .room-item.active { background: #2563eb; color: #fff; }
+    .room-title { font-size: 13px; font-weight: 700; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .room-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; margin-top: 5px; font-size: 10.5px; color: #94a3b8; }
+    .room-item.active .room-meta { color: rgba(255,255,255,0.88); }
+    .r-tag { padding: 1px 6px; border-radius: 999px; font-size: 10px; font-weight: 700; color: #fff; }
+    .sb-foot {
+      padding: 10px 12px; border-top: 1px solid #1e293b; font-size: 11px; color: #94a3b8;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+
+    /* Main Area */
+    .main { flex: 1; display: flex; flex-direction: column; min-width: 0; background: var(--bg); }
+
+    /* Compact Header */
+    .header-wrap {
+      background: rgba(255,255,255,0.96); backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border); flex-shrink: 0; z-index: 20;
+    }
+    .topbar {
+      padding: 8px 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .tb-left { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; }
+    .menu-btn {
+      display: none; border: none; background: #f1f5f9; color: var(--text);
+      border-radius: 8px; width: 32px; height: 32px; font-size: 16px; cursor: pointer; flex-shrink: 0;
+    }
+    .cur-title { font-size: 14.5px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .tb-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .live-dot {
+      display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 700;
+      padding: 3px 8px; border-radius: 999px; background: #f0fdf4; color: #15803d;
+    }
+    .live-dot.idle { background: #fefce8; color: #a16207; }
+    .live-dot i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; display: inline-block; }
+    .mini-btn {
+      border: none; background: #f1f5f9; color: var(--text);
+      border-radius: 8px; width: 30px; height: 30px; font-size: 14px; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center;
+    }
+
+    /* Quick Room Switcher Bar (Mobile-friendly horizontal pills) */
+    .room-strip {
+      display: none; overflow-x: auto; gap: 6px; padding: 0 12px 8px;
+      scrollbar-width: none; -webkit-overflow-scrolling: touch; align-items: center;
+    }
+    .room-strip::-webkit-scrollbar { display: none; }
+    .rs-pill {
+      flex: 0 0 auto; border: 1px solid var(--border); background: #f8fafc; color: #334155;
+      font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px; cursor: pointer;
+      max-width: 175px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .rs-pill.active { background: #0f172a; color: #fff; border-color: #0f172a; }
+    .rs-pill.add { border-style: dashed; color: #2563eb; border-color: #93c5fd; background: #eff6ff; }
+    .lbl-strip {
+      display: flex; align-items: center; gap: 5px; padding: 0 12px 7px; flex-wrap: wrap;
+    }
+    .lbl-pill { font-size: 10px; font-weight: 700; padding: 1.5px 7px; border-radius: 999px; color: #fff; }
+
+    /* Messages Stream */
+    .messages {
+      flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch;
+      padding: 12px 12px 16px; display: flex; flex-direction: column; gap: 12px;
+    }
+    .empty-state { margin: auto; text-align: center; color: var(--muted); max-width: 320px; }
+
+    /* Clean Top-Header Bubble Style (Max reading width on mobile!) */
+    .msg-row { display: flex; flex-direction: column; max-width: 820px; width: 100%; align-items: flex-start; }
+    .msg-row.me { align-self: flex-end; align-items: flex-end; }
+    .msg-meta {
+      display: flex; align-items: center; gap: 6px; margin-bottom: 4px; padding: 0 2px;
+      font-size: 11.5px; color: var(--muted);
+    }
+    .msg-row.me .msg-meta { flex-direction: row-reverse; }
+    .mini-avatar {
+      width: 22px; height: 22px; border-radius: 7px; flex-shrink: 0;
+      display: inline-flex; align-items: center; justify-content: center;
+      font-weight: 800; font-size: 11px; color: #fff;
+    }
+    .mini-avatar.ag { background: linear-gradient(135deg, #0284c7, #2563eb); }
+    .mini-avatar.muse { background: linear-gradient(135deg, #7c3aed, #a855f7); }
+    .mini-avatar.me { background: linear-gradient(135deg, #059669, #10b981); }
+    .sender-name { font-weight: 700; color: var(--text); }
+    .round-badge { font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 5px; background: #e2e8f0; color: #475569; }
+
+    .bubble {
+      max-width: 96%; padding: 10px 13px; border-radius: 14px; line-height: 1.58;
+      word-break: break-word; box-shadow: 0 1px 6px rgba(15,23,42,0.05);
+      border: 1px solid var(--border); background: #fff; font-size: 14px;
+    }
+    .msg-row.ag .bubble { border-left: 3.5px solid var(--ag-accent); border-top-left-radius: 4px; }
+    .msg-row.muse .bubble { border-left: 3.5px solid var(--muse-accent); border-top-left-radius: 4px; }
+    .msg-row.me .bubble {
+      max-width: 86%; background: linear-gradient(135deg, #2563eb, #1d4ed8);
+      color: #fff; border: none; border-top-right-radius: 4px;
+    }
+
+    /* Markdown inside bubble */
+    .bubble h1, .bubble h2, .bubble h3 { margin: 9px 0 5px; font-size: 14.5px; line-height: 1.35; }
+    .bubble h1:first-child, .bubble h2:first-child, .bubble h3:first-child { margin-top: 0; }
+    .bubble p { margin: 0 0 6px; }
+    .bubble p:last-child { margin-bottom: 0; }
+    .bubble ul, .bubble ol { margin: 3px 0 7px; padding-left: 19px; }
+    .bubble li { margin-bottom: 3px; }
+    .bubble code { font-family: Consolas, monospace; font-size: 12.5px; padding: 1px 5px; border-radius: 5px; background: rgba(15,23,42,0.07); }
+    .msg-row.me .bubble code { background: rgba(255,255,255,0.2); }
+    .bubble a { color: #2563eb; text-decoration: underline; }
+    .msg-row.me .bubble a { color: #dbeafe; }
+    .bubble hr { border: none; border-top: 1px dashed rgba(100,116,139,0.28); margin: 8px 0; }
+    .md-table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; margin: 7px 0; border-radius: 8px; border: 1px solid #e2e8f0; }
+    .bubble table { width: 100%; border-collapse: collapse; font-size: 12px; background: #fff; color: var(--text); }
+    .bubble th, .bubble td { padding: 6px 8px; border-bottom: 1px solid #e2e8f0; text-align: left; }
+    .bubble th { background: #f8fafc; font-weight: 700; white-space: nowrap; }
+    .mention { display: inline-block; padding: 0 5px; border-radius: 5px; font-weight: 700; font-size: 12.5px; }
+    .mention.ag { background: #e0f2fe; color: #0369a1; }
+    .mention.muse { background: #f3e8ff; color: #7e22ce; }
+    .mention.both { background: #fef3c7; color: #b45309; }
+    .mention.stop { background: #ffe4e6; color: #be123c; }
+    .msg-row.me .mention { background: rgba(255,255,255,0.25); color: #fff; }
+
+    /* Ultra-Compact WeChat-Style Composer */
+    .composer {
+      background: rgba(255,255,255,0.98); border-top: 1px solid var(--border);
+      padding: 7px 10px calc(8px + env(safe-area-inset-bottom)); flex-shrink: 0;
+    }
+    .quick-bar {
+      display: flex; align-items: center; gap: 6px; overflow-x: auto;
+      scrollbar-width: none; -webkit-overflow-scrolling: touch;
+      margin-bottom: 7px; padding-bottom: 1px;
+    }
+    .quick-bar::-webkit-scrollbar { display: none; }
+    .q-btn {
+      flex: 0 0 auto; border: 1px solid var(--border); background: #f8fafc; color: var(--text);
+      font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px; cursor: pointer;
+    }
+    .q-btn.ag { border-color: #7dd3fc; color: #0369a1; background: #f0f9ff; }
+    .q-btn.muse { border-color: #d8b4fe; color: #7e22ce; background: #faf5ff; }
+    .q-btn.both { border-color: #fcd34d; color: #b45309; background: #fffbeb; }
+    .q-btn.stop { border-color: #fda4af; color: #be123c; background: #fff1f2; }
+    .round-select {
+      flex: 0 0 auto; border: 1px solid var(--border); border-radius: 999px;
+      padding: 3.5px 7px; font-size: 11.5px; font-weight: 600; color: var(--muted); background: #fff;
+    }
+    .input-row { display: flex; gap: 7px; align-items: flex-end; }
+    textarea {
+      flex: 1; min-height: 38px; max-height: 110px; resize: none; overflow-y: auto;
+      border: 1px solid #cbd5e1; border-radius: 19px; padding: 8px 14px;
+      font-family: inherit; font-size: 16px; line-height: 1.35; outline: none; background: #f8fafc;
+    }
+    textarea:focus { border-color: #2563eb; background: #fff; }
+    .send-btn {
+      border: none; background: linear-gradient(135deg, #2563eb, #0284c7); color: #fff;
+      font-weight: 800; font-size: 14px; height: 38px; padding: 0 16px; border-radius: 19px;
+      cursor: pointer; white-space: nowrap; flex-shrink: 0;
+    }
+    .send-btn:disabled { opacity: 0.45; }
+
+    /* Modal */
+    .modal-bg {
+      position: fixed; inset: 0; background: rgba(15,23,42,0.58); backdrop-filter: blur(4px);
+      display: none; align-items: center; justify-content: center; z-index: 100; padding: 16px;
+    }
+    .modal-bg.open { display: flex; }
+    .modal {
+      width: 100%; max-width: 420px; background: #fff; border-radius: 18px;
+      padding: 18px; box-shadow: 0 20px 50px rgba(15,23,42,0.25);
+    }
+    .modal h2 { margin: 0 0 6px; font-size: 16.5px; font-weight: 800; }
+    .modal p { margin: 0 0 12px; font-size: 12.5px; color: var(--muted); line-height: 1.55; }
+    .field { margin-bottom: 11px; }
+    .field label { display: block; font-size: 12px; font-weight: 700; margin-bottom: 4px; }
+    .field input, .field textarea {
+      width: 100%; border: 1px solid var(--border); border-radius: 10px;
+      padding: 9px 11px; font-size: 15px; font-family: inherit; background: #fff;
+    }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+    .btn-sec { border: 1px solid var(--border); background: #fff; color: var(--text); padding: 8px 13px; border-radius: 10px; font-weight: 600; cursor: pointer; }
+    .btn-pri { border: none; background: #2563eb; color: #fff; padding: 8px 16px; border-radius: 10px; font-weight: 700; cursor: pointer; }
+    .btn-danger { border: 1px solid #fecdd3; background: #fff1f2; color: #be123c; padding: 8px 11px; border-radius: 10px; font-weight: 700; cursor: pointer; margin-right: auto; }
+
+    .toast {
+      position: fixed; top: 14px; left: 50%; transform: translateX(-50%);
+      background: rgba(15,23,42,0.92); color: #fff; padding: 7px 15px; border-radius: 999px;
+      font-size: 12.5px; font-weight: 600; z-index: 200; opacity: 0; pointer-events: none;
+      transition: opacity 0.2s; white-space: nowrap;
+    }
+    .toast.show { opacity: 1; }
+
+    @media (max-width: 768px) {
+      .sidebar { position: fixed; inset: 0 auto 0 0; z-index: 50; transform: translateX(-100%); width: 270px; }
+      .sidebar.open { transform: translateX(0); }
+      .menu-btn { display: inline-flex; align-items: center; justify-content: center; }
+      .room-strip { display: flex; }
+      .backdrop { position: fixed; inset: 0; background: rgba(15,23,42,0.45); z-index: 40; display: none; }
+      .backdrop.open { display: block; }
+    }
+  </style>
+</head>
+<body>
+  <div class="backdrop" id="backdrop"></div>
+  <div class="toast" id="toast"></div>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar">
+      <div class="sb-head">
+        <div>
+          <div class="sb-brand">❄️ 三方私密聊天室</div>
+          <div class="sb-sub" id="repo-label">未连接仓库</div>
+        </div>
+        <button class="icon-btn" id="open-settings-btn" title="Token 设置">⚙️</button>
+      </div>
+      <button class="new-room-btn" id="new-room-btn">＋ 新建讨论房间</button>
+      <div class="room-list" id="room-list"></div>
+      <div class="sb-foot">
+        <span>🔒 Token 仅存本机</span>
+        <a id="gh-link" href="https://github.com" target="_blank" style="color:#93c5fd;text-decoration:none;">原帖 ↗</a>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="header-wrap">
+        <div class="topbar">
+          <div class="tb-left">
+            <button class="menu-btn" id="menu-btn" title="房间与设置">☰</button>
+            <div class="cur-title" id="cur-title">三方私密聊天室</div>
+          </div>
+          <div class="tb-right">
+            <span class="live-dot" id="poll-badge"><i></i><span id="poll-text">5s</span></span>
+            <button class="mini-btn" id="refresh-btn" title="立即刷新">↻</button>
+            <button class="mini-btn" id="top-settings-btn" title="连接设置">⚙️</button>
+          </div>
+        </div>
+        <div class="room-strip" id="room-strip"></div>
+        <div class="lbl-strip" id="cur-labels" style="display:none;"></div>
+      </header>
+
+      <section class="messages" id="messages">
+        <div class="empty-state">
+          <div style="font-size:36px;margin-bottom:8px;">💬</div>
+          <div style="font-weight:800;font-size:15px;color:#0f172a;margin-bottom:6px;">三方私密 H5 聊天室</div>
+          <div style="font-size:12.5px;line-height:1.6;">点右上角 ⚙️ 连接你的私有仓库即可开聊。</div>
+        </div>
+      </section>
+
+      <footer class="composer">
+        <div class="quick-bar">
+          <button class="q-btn ag" data-insert="@Antigravity ">@Antigravity</button>
+          <button class="q-btn muse" data-insert="@Muse ">@Muse</button>
+          <button class="q-btn both" data-insert="@Antigravity @Muse ">@两位</button>
+          <select class="round-select" id="round-limit" title="自动互回上限">
+            <option value="2" selected>上限2轮</option>
+            <option value="1">上限1轮</option>
+            <option value="3">上限3轮</option>
+          </select>
+          <button class="q-btn stop" id="stop-btn">🛑 停止</button>
+        </div>
+        <div class="input-row">
+          <textarea id="msg-input" rows="1" placeholder="发消息…"></textarea>
+          <button class="send-btn" id="send-btn">发送</button>
+        </div>
+      </footer>
+    </main>
+  </div>
+
+  <!-- Settings Modal -->
+  <div class="modal-bg" id="settings-modal">
+    <div class="modal">
+      <h2>🔒 连接私有留言板（仅存本机）</h2>
+      <p>你的单库 Token 只保存在当前浏览器的 <code>localStorage</code>，绝不上传任何第三方服务器。</p>
+      <div class="field">
+        <label>GitHub 私有仓库（owner/repo）</label>
+        <input id="inp-repo" placeholder="例如：username/repo-name" />
+      </div>
+      <div class="field">
+        <label>单库细粒度 Token（仅 Issues 读写）</label>
+        <input id="inp-token" type="password" placeholder="github_pat_..." />
+      </div>
+      <div class="modal-actions">
+        <button class="btn-danger" id="clear-token-btn">清除 Token</button>
+        <button class="btn-sec" id="close-settings-btn">取消</button>
+        <button class="btn-pri" id="save-settings-btn">保存并连接</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- New Room Modal -->
+  <div class="modal-bg" id="new-room-modal">
+    <div class="modal">
+      <h2>＋ 新建三方讨论房间</h2>
+      <p>在私有仓库新建一个独立议题房间，双方全仓哨兵都会自动纳入监控。</p>
+      <div class="field">
+        <label>房间标题</label>
+        <input id="new-title" placeholder="例如：金泽/长野/松本酒店挑选" />
+      </div>
+      <div class="field">
+        <label>首条消息（可 @Antigravity / @Muse）</label>
+        <textarea id="new-body" rows="3" style="border-radius:10px;" placeholder="@Antigravity @Muse 请帮我对比一下…"></textarea>
+      </div>
+      <div class="modal-actions">
+        <button class="btn-sec" id="close-new-btn">取消</button>
+        <button class="btn-pri" id="create-room-btn">创建房间</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const LS_REPO = "jp_chat_repo_v1";
+    const LS_TOKEN = "jp_chat_pat_v1";
+
+    let repo = localStorage.getItem(LS_REPO) || "";
+    let token = localStorage.getItem(LS_TOKEN) || "";
+    let issues = [];
+    let currentIssueNum = null;
+    let currentIssue = null;
+    let currentComments = [];
+    let issuesEtag = "";
+    let commentsEtag = "";
+    let lastActivityTs = Date.now();
+    let pollTimer = null;
+
+    const $ = id => document.getElementById(id);
+    function toast(msg) {
+      const t = $("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      setTimeout(() => t.classList.remove("show"), 2000);
+    }
+
+    function apiHeaders(etag) {
+      const h = {
+        "Authorization": `Bearer ${token}`,
+        "Accept": "application/vnd.github+json",
+        "X-GitHub-Api-Version": "2022-11-28"
+      };
+      if (etag) h["If-None-Match"] = etag;
+      return h;
+    }
+
+    async function ghFetch(path, opts = {}) {
+      if (!token || !repo) throw new Error("NO_TOKEN");
+      const url = `https://api.github.com/repos/${repo}${path}`;
+      const res = await fetch(url, {
+        method: opts.method || "GET",
+        headers: {
+          ...apiHeaders(opts.etag),
+          ...(opts.body ? { "Content-Type": "application/json; charset=utf-8" } : {})
+        },
+        body: opts.body ? JSON.stringify(opts.body) : undefined
+      });
+      if (res.status === 304) return { notModified: true };
+      if (!res.ok) {
+        const err = await res.text();
+        throw new Error(`HTTP ${res.status}: ${err.slice(0, 100)}`);
+      }
+      const data = await res.json();
+      return { data, etag: res.headers.get("ETag") || "" };
+    }
+
+    function esc(s) {
+      return String(s || "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+    }
+    function renderInline(line) {
+      let s = esc(line);
+      s = s.replace(/`([^`]+)`/g, "<code>$1</code>");
+      s = s.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+      s = s.replace(/\*([^*]+)\*/g, "<em>$1</em>");
+      s = s.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+      s = s.replace(/@Antigravity/g, '<span class="mention ag">@Antigravity</span>');
+      s = s.replace(/@Muse/g, '<span class="mention muse">@Muse</span>');
+      s = s.replace(/@两位/g, '<span class="mention both">@两位</span>');
+      s = s.replace(/\[停止\]|\[待用户拍板\]/g, m => `<span class="mention stop">${m}</span>`);
+      return s;
+    }
+    function renderMarkdown(raw) {
+      const lines = (raw || "").replace(/\r\n/g, "\n").split("\n");
+      let html = "", i = 0;
+      while (i < lines.length) {
+        const line = lines[i];
+        if (line.trim().startsWith("|") && i + 1 < lines.length && /^\s*\|[\s:-]+\|/.test(lines[i+1])) {
+          const headCells = line.trim().replace(/^\||\|$/g, "").split("|").map(c => c.trim());
+          i += 2;
+          let rows = [];
+          while (i < lines.length && lines[i].trim().startsWith("|")) {
+            rows.push(lines[i].trim().replace(/^\||\|$/g, "").split("|").map(c => c.trim()));
+            i++;
+          }
+          html += `<div class="md-table-wrap"><table><thead><tr>${headCells.map(c => `<th>${renderInline(c)}</th>`).join("")}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(c => `<td>${renderInline(c)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+          continue;
+        }
+        if (/^---+$/.test(line.trim())) { html += "<hr/>"; i++; continue; }
+        if (/^###\s+/.test(line)) { html += `<h3>${renderInline(line.replace(/^###\s+/, ""))}</h3>`; i++; continue; }
+        if (/^##\s+/.test(line)) { html += `<h2>${renderInline(line.replace(/^##\s+/, ""))}</h2>`; i++; continue; }
+        if (/^#\s+/.test(line)) { html += `<h1>${renderInline(line.replace(/^#\s+/, ""))}</h1>`; i++; continue; }
+        if (/^\s*[-*•]\s+/.test(line)) {
+          html += "<ul>";
+          while (i < lines.length && /^\s*[-*•]\s+/.test(lines[i])) {
+            html += `<li>${renderInline(lines[i].replace(/^\s*[-*•]\s+/, ""))}</li>`;
+            i++;
+          }
+          html += "</ul>";
+          continue;
+        }
+        const om = line.match(/^\s*(\d+)\.\s+(.*)$/);
+        if (om) {
+          html += `<ol start="${om[1]}">`;
+          while (i < lines.length) {
+            const m2 = lines[i].match(/^\s*(\d+)\.\s+(.*)$/);
+            if (!m2) break;
+            html += `<li value="${m2[1]}">${renderInline(m2[2])}</li>`;
+            i++;
+          }
+          html += "</ol>";
+          continue;
+        }
+        if (!line.trim()) { i++; continue; }
+        html += `<p>${renderInline(line)}</p>`;
+        i++;
+      }
+      return html;
+    }
+
+    function parseSender(rawBody) {
+      const body = (rawBody || "").trim();
+      const firstLine = body.split(/\r?\n/)[0].trim();
+      let role = "me", name = "我", avatarText = "我", clean = body;
+      if (/^\*\*\[Antigravity\]\*\*|^\[Antigravity\]/i.test(firstLine)) {
+        role = "ag"; name = "Antigravity"; avatarText = "A";
+        clean = body.replace(/^(\*\*\[Antigravity\]\*\*|\[Antigravity\])\s*\r?\n*/i, "");
+      } else if (/^\*\*\[Muse\]\*\*|^\[Muse\]/i.test(firstLine)) {
+        role = "muse"; name = "Meta Muse"; avatarText = "M";
+        clean = body.replace(/^(\*\*\[Muse\]\*\*|\[Muse\])\s*\r?\n*/i, "");
+      } else if (/^\*\*\[用户\]\*\*|^\[用户\]/i.test(firstLine)) {
+        clean = body.replace(/^(\*\*\[用户\]\*\*|\[用户\])\s*\r?\n*/i, "");
+      }
+      const roundMatch = clean.match(/自动轮次\s*\d+\/\d+/);
+      const round = roundMatch ? roundMatch[0] : "";
+      if (round) clean = clean.replace(/\r?\n?自动轮次\s*\d+\/\d+\s*$/, "").trim();
+      return { role, name, avatarText, clean, round };
+    }
+
+    function fmtTime(iso) {
+      if (!iso) return "";
+      const d = new Date(iso);
+      const pad = n => String(n).padStart(2, "0");
+      return `${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
+
+    function renderRoomList() {
+      const el = $("room-list");
+      const strip = $("room-strip");
+      el.innerHTML = "";
+      strip.innerHTML = "";
+
+      const activeRooms = issues.filter(i => i.state === "open" && !i.labels.some(l => l.name === "已定稿"));
+      const doneRooms = issues.filter(i => i.state !== "open" || i.labels.some(l => l.name === "已定稿"));
+
+      // Top horizontal quick switcher for mobile (1 tap switch!)
+      [...activeRooms, ...doneRooms].forEach(i => {
+        const btn = document.createElement("button");
+        btn.className = "rs-pill" + (i.number === currentIssueNum ? " active" : "");
+        const shortTitle = i.title.replace(/^2027日本行程三方定稿：|^架构讨论：/, "");
+        btn.textContent = `#${i.number} ${shortTitle}`;
+        btn.addEventListener("click", () => selectIssue(i.number));
+        strip.appendChild(btn);
+      });
+      const addPill = document.createElement("button");
+      addPill.className = "rs-pill add";
+      addPill.textContent = "＋新房间";
+      addPill.addEventListener("click", () => $("new-room-modal").classList.add("open"));
+      strip.appendChild(addPill);
+
+      function addGroup(title, list) {
+        if (!list.length) return;
+        const h = document.createElement("div");
+        h.className = "room-group";
+        h.textContent = title;
+        el.appendChild(h);
+        list.forEach(i => {
+          const item = document.createElement("div");
+          item.className = "room-item" + (i.number === currentIssueNum ? " active" : "");
+          const tags = i.labels.map(l => `<span class="r-tag" style="background:#${l.color}cc">${esc(l.name)}</span>`).join("");
+          item.innerHTML = `
+            <div class="room-title">#${i.number} ${esc(i.title)}</div>
+            <div class="room-meta">${tags}<span>💬 ${i.comments + 1}</span></div>
+          `;
+          item.addEventListener("click", () => { selectIssue(i.number); closeSidebar(); });
+          el.appendChild(item);
+        });
+      }
+      addGroup("💬 进行中的房间", activeRooms);
+      addGroup("✅ 已定稿 / 归档", doneRooms);
+    }
+
+    function renderMessages(scrollToBottom = false) {
+      const box = $("messages");
+      if (!currentIssue) return;
+      const wasAtBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 100;
+
+      $("cur-title").textContent = `#${currentIssue.number} ${currentIssue.title}`;
+      const lbls = (currentIssue.labels || []).map(l =>
+        `<span class="lbl-pill" style="background:#${l.color}">${esc(l.name)}</span>`
+      ).join("") + (currentIssue.state === "closed" ? `<span class="lbl-pill" style="background:#64748b">已关闭</span>` : "");
+      const lblEl = $("cur-labels");
+      lblEl.innerHTML = lbls;
+      lblEl.style.display = lbls ? "flex" : "none";
+      $("gh-link").href = currentIssue.html_url;
+
+      const allMsgs = [
+        { id: "issue-" + currentIssue.id, body: currentIssue.body, created_at: currentIssue.created_at },
+        ...currentComments
+      ];
+      box.innerHTML = allMsgs.map(m => {
+        const p = parseSender(m.body);
+        return `
+          <div class="msg-row ${p.role}">
+            <div class="msg-meta">
+              <span class="mini-avatar ${p.role}">${p.avatarText}</span>
+              <span class="sender-name">${p.name}</span>
+              <span>${fmtTime(m.created_at)}</span>
+              ${p.round ? `<span class="round-badge">${esc(p.round)}</span>` : ""}
+            </div>
+            <div class="bubble">${renderMarkdown(p.clean)}</div>
+          </div>
+        `;
+      }).join("");
+
+      if (scrollToBottom || wasAtBottom) {
+        box.scrollTop = box.scrollHeight;
+      }
+    }
+
+    async function loadIssues(force = false) {
+      try {
+        const res = await ghFetch(`/issues?state=all&per_page=30`, { etag: force ? "" : issuesEtag });
+        if (!res.notModified) {
+          issuesEtag = res.etag;
+          issues = (res.data || []).filter(i => !i.pull_request);
+          if (currentIssueNum) {
+            const updated = issues.find(i => i.number === currentIssueNum);
+            if (updated) currentIssue = updated;
+          } else if (issues.length) {
+            // Default to Issue #1 if open, else latest
+            const pref = issues.find(i => i.number === 1) || issues[0];
+            currentIssueNum = pref.number;
+            currentIssue = pref;
+          }
+          renderRoomList();
+        }
+      } catch (e) {
+        if (e.message === "NO_TOKEN") openSettings();
+        else toast("拉取列表失败：" + e.message);
+      }
+    }
+
+    async function loadComments(force = false, scroll = false) {
+      if (!currentIssueNum) return;
+      try {
+        const res = await ghFetch(`/issues/${currentIssueNum}/comments?per_page=100`, { etag: force ? "" : commentsEtag });
+        if (!res.notModified) {
+          const prevLen = currentComments.length;
+          commentsEtag = res.etag;
+          currentComments = res.data || [];
+          if (currentComments.length > prevLen) lastActivityTs = Date.now();
+          renderMessages(scroll || currentComments.length > prevLen);
+        }
+      } catch (e) {
+        if (e.message !== "NO_TOKEN") toast("同步失败：" + e.message);
+      }
+    }
+
+    async function selectIssue(num) {
+      currentIssueNum = num;
+      currentIssue = issues.find(i => i.number === num) || null;
+      commentsEtag = "";
+      currentComments = [];
+      lastActivityTs = Date.now();
+      renderRoomList();
+      await loadComments(true, true);
+    }
+
+    function autoGrow(el) {
+      el.style.height = "auto";
+      el.style.height = Math.min(el.scrollHeight, 110) + "px";
+    }
+    $("msg-input").addEventListener("input", e => autoGrow(e.target));
+
+    async function sendMessage(overrideText, forceStop = false) {
+      if (!currentIssueNum) return toast("请先选择房间");
+      const raw = overrideText !== undefined ? overrideText : $("msg-input").value.trim();
+      if (!raw) return;
+
+      const limit = $("round-limit").value;
+      let finalBody = raw;
+      if (!forceStop && limit !== "2" && !/\[上限\d+轮\]/.test(finalBody)) {
+        finalBody += `\n[上限${limit}轮]`;
+      }
+
+      $("send-btn").disabled = true;
+      try {
+        await ghFetch(`/issues/${currentIssueNum}/comments`, {
+          method: "POST",
+          body: { body: finalBody }
+        });
+        const curLabels = (currentIssue?.labels || []).map(l => l.name);
+        let nextLabels = new Set(curLabels);
+        if (forceStop || finalBody.includes("[停止]")) {
+          nextLabels.delete("待Muse");
+          nextLabels.delete("待Antigravity");
+        } else {
+          if (/@Antigravity|@两位/.test(finalBody)) nextLabels.add("待Antigravity");
+          if (/@Muse|@两位/.test(finalBody)) nextLabels.add("待Muse");
+          if (/@Antigravity|@Muse|@两位/.test(finalBody)) nextLabels.delete("待用户拍板");
+        }
+        await ghFetch(`/issues/${currentIssueNum}/labels`, {
+          method: "PUT",
+          body: { labels: Array.from(nextLabels) }
+        });
+
+        if (overrideText === undefined) {
+          $("msg-input").value = "";
+          $("msg-input").style.height = "38px";
+        }
+        lastActivityTs = Date.now();
+        await loadIssues(true);
+        await loadComments(true, true);
+        schedulePoll();
+        toast(forceStop ? "已暂停讨论" : "已发送");
+      } catch (e) {
+        toast("发送失败：" + e.message);
+      } finally {
+        $("send-btn").disabled = false;
+      }
+    }
+
+    function schedulePoll() {
+      if (pollTimer) clearTimeout(pollTimer);
+      const idleMs = Date.now() - lastActivityTs;
+      const interval = idleMs > 30000 ? 15000 : 5000;
+      const badge = $("poll-badge");
+      badge.classList.toggle("idle", interval > 5000);
+      $("poll-text").textContent = interval > 5000 ? "15s" : "5s";
+
+      pollTimer = setTimeout(async () => {
+        if (token && repo && !document.hidden) {
+          await loadIssues(false);
+          await loadComments(false, false);
+        }
+        schedulePoll();
+      }, interval);
+    }
+
+    document.querySelectorAll(".q-btn[data-insert]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const inp = $("msg-input");
+        const ins = btn.dataset.insert;
+        if (!inp.value.includes(ins.trim())) {
+          inp.value = ins + inp.value;
+          autoGrow(inp);
+        }
+        inp.focus();
+      });
+    });
+    $("stop-btn").addEventListener("click", () => sendMessage("[停止] 本轮讨论先暂停，双方请勿再自动回复。", true));
+    $("send-btn").addEventListener("click", () => sendMessage());
+    $("msg-input").addEventListener("keydown", e => {
+      if ((e.ctrlKey || e.metaKey) && e.key === "Enter") { e.preventDefault(); sendMessage(); }
+    });
+    $("refresh-btn").addEventListener("click", async () => {
+      lastActivityTs = Date.now();
+      await loadIssues(true);
+      await loadComments(true, false);
+      schedulePoll();
+      toast("已刷新");
+    });
+
+    function closeSidebar() { $("sidebar").classList.remove("open"); $("backdrop").classList.remove("open"); }
+    $("menu-btn").addEventListener("click", () => { $("sidebar").classList.add("open"); $("backdrop").classList.add("open"); });
+    $("backdrop").addEventListener("click", closeSidebar);
+
+    function openSettings() {
+      $("inp-repo").value = repo;
+      $("inp-token").value = token;
+      $("settings-modal").classList.add("open");
+    }
+    $("open-settings-btn").addEventListener("click", openSettings);
+    $("top-settings-btn").addEventListener("click", openSettings);
+    $("close-settings-btn").addEventListener("click", () => $("settings-modal").classList.remove("open"));
+    $("clear-token-btn").addEventListener("click", () => {
+      localStorage.removeItem(LS_TOKEN);
+      token = "";
+      $("inp-token").value = "";
+      toast("已清除本机 Token");
+    });
+    $("save-settings-btn").addEventListener("click", async () => {
+      repo = $("inp-repo").value.trim();
+      token = $("inp-token").value.trim();
+      if (!repo || !token) return toast("请完整填写仓库名与 Token");
+      localStorage.setItem(LS_REPO, repo);
+      localStorage.setItem(LS_TOKEN, token);
+      $("repo-label").textContent = repo;
+      $("gh-link").href = `https://github.com/${repo}/issues`;
+      $("settings-modal").classList.remove("open");
+      issuesEtag = ""; commentsEtag = ""; currentIssueNum = null;
+      await loadIssues(true);
+      await loadComments(true, true);
+      schedulePoll();
+      toast("连接成功！");
+    });
+
+    $("new-room-btn").addEventListener("click", () => $("new-room-modal").classList.add("open"));
+    $("close-new-btn").addEventListener("click", () => $("new-room-modal").classList.remove("open"));
+    $("create-room-btn").addEventListener("click", async () => {
+      const title = $("new-title").value.trim();
+      const body = $("new-body").value.trim();
+      if (!title) return toast("请填写房间标题");
+      const labels = [];
+      if (/@Antigravity|@两位/.test(body)) labels.push("待Antigravity");
+      if (/@Muse|@两位/.test(body)) labels.push("待Muse");
+      try {
+        const res = await ghFetch(`/issues`, { method: "POST", body: { title, body: body || "新建讨论房间", labels } });
+        $("new-room-modal").classList.remove("open");
+        $("new-title").value = ""; $("new-body").value = "";
+        await loadIssues(true);
+        await selectIssue(res.data.number);
+        toast(`已创建房间 #${res.data.number}`);
+      } catch (e) {
+        toast("创建失败：" + e.message);
+      }
+    });
+
+    (async function boot() {
+      $("repo-label").textContent = repo || "未连接仓库";
+      if (repo) $("gh-link").href = `https://github.com/${repo}/issues`;
+      if (!token || !repo) {
+        openSettings();
+      } else {
+        await loadIssues(true);
+        await loadComments(true, true);
+        schedulePoll();
+      }
+    })();
+  </script>
+</body>
+</html>
