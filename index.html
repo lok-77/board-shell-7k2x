@@ -1,15 +1,15 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <!-- chatroom-ui-v2 -->
+  <!-- chatroom-ui-v2.1 -->
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="三方聊天室" />
+  <meta name="apple-mobile-web-app-title" content="五方聊天室" />
   <meta name="theme-color" content="#0f172a" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230f172a'/%3E%3Ctext x='50%25' y='56%25' text-anchor='middle' dominant-baseline='middle' font-size='36'%3E%E2%9D%84%EF%B8%8F%3C/text%3E%3C/svg%3E" />
-  <title>❄️ 三方私密聊天室</title>
+  <title>❄️ 五方私密聊天室</title>
   <style>
     :root {
       --bg: #f3f6fb;
@@ -29,6 +29,10 @@
       --ag-bg: #ffffff;
       --muse-accent: #7c3aed;
       --muse-bg: #ffffff;
+      --doubao-accent: #f97316;
+      --doubao-bg: #ffffff;
+      --wb-accent: #0d9488;
+      --wb-bg: #ffffff;
       --code-bg: rgba(15, 23, 42, 0.06);
       --pre-bg: #0f172a;
       --pre-text: #e2e8f0;
@@ -56,6 +60,8 @@
       --me-text: #ffffff;
       --ag-bg: #162032;
       --muse-bg: #1a1730;
+      --doubao-bg: #241911;
+      --wb-bg: #0f2422;
       --code-bg: rgba(255, 255, 255, 0.1);
       --pre-bg: #030712;
       --pre-text: #e5e7eb;
@@ -233,6 +239,8 @@
     }
     .mini-avatar.ag { background: linear-gradient(135deg, #0284c7, #2563eb); }
     .mini-avatar.muse { background: linear-gradient(135deg, #7c3aed, #a855f7); }
+    .mini-avatar.doubao { background: linear-gradient(135deg, #ea580c, #f97316); }
+    .mini-avatar.wb { background: linear-gradient(135deg, #0d9488, #14b8a6); }
     .mini-avatar.me { background: linear-gradient(135deg, #059669, #10b981); }
     .sender-name { font-weight: 700; color: var(--text); }
     .round-badge { font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 5px; background: var(--chip-bg); color: var(--muted); }
@@ -250,6 +258,8 @@
     }
     .msg-row.ag .bubble { background: var(--ag-bg); border-left: 3.5px solid var(--ag-accent); border-top-left-radius: 4px; }
     .msg-row.muse .bubble { background: var(--muse-bg); border-left: 3.5px solid var(--muse-accent); border-top-left-radius: 4px; }
+    .msg-row.doubao .bubble { background: var(--doubao-bg); border-left: 3.5px solid var(--doubao-accent); border-top-left-radius: 4px; }
+    .msg-row.wb .bubble { background: var(--wb-bg); border-left: 3.5px solid var(--wb-accent); border-top-left-radius: 4px; }
     .msg-row.me .bubble {
       max-width: 85%; background: var(--me-bg); color: var(--me-text);
       border: none; border-top-right-radius: 4px; box-shadow: 0 4px 14px rgba(37,99,235,0.22);
@@ -308,10 +318,14 @@
     .mention { display: inline-block; padding: 0 5px; border-radius: 5px; font-weight: 700; font-size: 12.5px; }
     .mention.ag { background: rgba(2,132,199,0.14); color: #0284c7; }
     .mention.muse { background: rgba(124,58,237,0.14); color: #7c3aed; }
+    .mention.doubao { background: rgba(249,115,22,0.15); color: #ea580c; }
+    .mention.wb { background: rgba(13,148,136,0.15); color: #0d9488; }
     .mention.both { background: rgba(217,119,6,0.15); color: #b45309; }
     .mention.stop { background: rgba(225,29,72,0.14); color: #be123c; }
     html[data-theme="dark"] .mention.ag { color: #38bdf8; }
     html[data-theme="dark"] .mention.muse { color: #c084fc; }
+    html[data-theme="dark"] .mention.doubao { color: #fb923c; }
+    html[data-theme="dark"] .mention.wb { color: #2dd4bf; }
     html[data-theme="dark"] .mention.both { color: #fbbf24; }
     html[data-theme="dark"] .mention.stop { color: #fb7185; }
     .msg-row.me .mention { background: rgba(255,255,255,0.24); color: #fff; }
@@ -356,10 +370,14 @@
     }
     .q-btn.ag { border-color: rgba(2,132,199,0.4); color: #0284c7; background: rgba(2,132,199,0.08); }
     .q-btn.muse { border-color: rgba(124,58,237,0.4); color: #7c3aed; background: rgba(124,58,237,0.08); }
+    .q-btn.doubao { border-color: rgba(249,115,22,0.42); color: #ea580c; background: rgba(249,115,22,0.08); }
+    .q-btn.wb { border-color: rgba(13,148,136,0.42); color: #0d9488; background: rgba(13,148,136,0.08); }
     .q-btn.both { border-color: rgba(217,119,6,0.45); color: #b45309; background: rgba(217,119,6,0.09); }
     .q-btn.stop { border-color: rgba(225,29,72,0.4); color: #be123c; background: rgba(225,29,72,0.08); }
     html[data-theme="dark"] .q-btn.ag { color: #38bdf8; }
     html[data-theme="dark"] .q-btn.muse { color: #c084fc; }
+    html[data-theme="dark"] .q-btn.doubao { color: #fb923c; }
+    html[data-theme="dark"] .q-btn.wb { color: #2dd4bf; }
     html[data-theme="dark"] .q-btn.both { color: #fbbf24; }
     html[data-theme="dark"] .q-btn.stop { color: #fb7185; }
     .round-select {
@@ -432,7 +450,7 @@
     <aside class="sidebar" id="sidebar">
       <div class="sb-head">
         <div>
-          <div class="sb-brand">❄️ 三方私密聊天室</div>
+          <div class="sb-brand">❄️ 五方私密聊天室</div>
           <div class="sb-sub" id="repo-label">未连接仓库</div>
         </div>
         <button class="icon-btn" id="open-settings-btn" title="Token 设置">⚙️</button>
@@ -451,7 +469,7 @@
           <div class="tb-left">
             <button class="menu-btn" id="menu-btn" title="房间与设置">☰</button>
             <div class="title-col">
-              <div class="cur-title" id="cur-title">三方私密聊天室</div>
+              <div class="cur-title" id="cur-title">五方私密聊天室</div>
               <div class="lbl-strip" id="cur-labels" style="display:none;"></div>
             </div>
           </div>
@@ -470,7 +488,7 @@
           <div class="messages-inner" id="messages-inner">
             <div class="empty-state">
               <div style="font-size:38px;margin-bottom:8px;">💬</div>
-              <div style="font-weight:800;font-size:15.5px;margin-bottom:6px;">三方私密 H5 聊天室</div>
+              <div style="font-weight:800;font-size:15.5px;margin-bottom:6px;">五方私密 H5 聊天室</div>
               <div style="font-size:12.5px;line-height:1.6;">点右上角 ⚙️ 连接你的私有仓库即可实时开聊。</div>
             </div>
           </div>
@@ -487,7 +505,9 @@
           <div class="quick-bar">
             <button class="q-btn ag" data-insert="@Antigravity ">@Antigravity</button>
             <button class="q-btn muse" data-insert="@Muse ">@Muse</button>
-            <button class="q-btn both" data-insert="@Antigravity @Muse ">@两位</button>
+            <button class="q-btn doubao" data-insert="@豆包 ">@豆包</button>
+            <button class="q-btn wb" data-insert="@WorkBuddy ">@WorkBuddy</button>
+            <button class="q-btn both" data-insert="@全员 ">@全员</button>
             <select class="round-select" id="round-limit" title="自动互回上限">
               <option value="2" selected>默认2轮</option>
               <option value="1">上限1轮</option>
@@ -683,7 +703,9 @@
       s = s.replace(/\*([^*]+)\*/g, "<em>$1</em>");
       s = s.replace(/@Antigravity/g, '<span class="mention ag">@Antigravity</span>');
       s = s.replace(/@Muse/g, '<span class="mention muse">@Muse</span>');
-      s = s.replace(/@两位/g, '<span class="mention both">@两位</span>');
+      s = s.replace(/@豆包/g, '<span class="mention doubao">@豆包</span>');
+      s = s.replace(/@WorkBuddy/g, '<span class="mention wb">@WorkBuddy</span>');
+      s = s.replace(/@两位|@全员/g, m => `<span class="mention both">${m}</span>`);
       s = s.replace(/\[停止\]|\[待用户拍板\]/g, m => `<span class="mention stop">${m}</span>`);
       s = s.replace(/\u0000T(\d+)\u0000/g, (_, idx) => tokens[Number(idx)]);
       return s;
@@ -779,6 +801,12 @@
       } else if (/^\*\*\[Muse\]\*\*|^\[Muse\]/i.test(firstLine)) {
         role = "muse"; name = "Meta Muse"; avatarText = "M";
         clean = body.replace(/^(\*\*\[Muse\]\*\*|\[Muse\])\s*\r?\n*/i, "");
+      } else if (/^\*\*\[(?:豆包|Doubao)\]\*\*|^\[(?:豆包|Doubao)\]/i.test(firstLine)) {
+        role = "doubao"; name = "豆包工作"; avatarText = "豆";
+        clean = body.replace(/^(\*\*\[(?:豆包|Doubao)\]\*\*|\[(?:豆包|Doubao)\])\s*\r?\n*/i, "");
+      } else if (/^\*\*\[WorkBuddy\]\*\*|^\[WorkBuddy\]/i.test(firstLine)) {
+        role = "wb"; name = "WorkBuddy"; avatarText = "W";
+        clean = body.replace(/^(\*\*\[WorkBuddy\]\*\*|\[WorkBuddy\])\s*\r?\n*/i, "");
       } else if (/^\*\*\[用户\]\*\*|^\[用户\]/i.test(firstLine)) {
         clean = body.replace(/^(\*\*\[用户\]\*\*|\[用户\])\s*\r?\n*/i, "");
       }
@@ -813,9 +841,11 @@
       return `${d.getMonth() + 1}月${d.getDate()}日`;
     }
 
+    const AI_WAIT_LABELS = ["待Antigravity", "待Muse", "待豆包", "待WorkBuddy"];
+
     function isAiWaiting(iss) {
       if (!iss || !iss.labels) return false;
-      return iss.labels.some(l => l.name === "待Antigravity" || l.name === "待Muse");
+      return iss.labels.some(l => AI_WAIT_LABELS.includes(l.name));
     }
 
     function updateAiWaitBar() {
@@ -824,8 +854,10 @@
       const names = [];
       if (currentIssue.labels.some(l => l.name === "待Antigravity")) names.push("Antigravity");
       if (currentIssue.labels.some(l => l.name === "待Muse")) names.push("Meta Muse");
+      if (currentIssue.labels.some(l => l.name === "待豆包")) names.push("豆包工作");
+      if (currentIssue.labels.some(l => l.name === "待WorkBuddy")) names.push("WorkBuddy");
       if (names.length) {
-        $("ai-wait-text").textContent = `正在等待 ${names.join(" & ")} 回复 · 3s 实时监测中`;
+        $("ai-wait-text").textContent = `正在等待 ${names.join(" · ")} 回复 · 3s 实时监测中`;
         bar.classList.add("show");
       } else {
         bar.classList.remove("show");
@@ -1029,7 +1061,8 @@
       if (actQuote) {
         const row = actQuote.closest(".msg-row");
         const snippet = (row._rawClean || "").replace(/\s+/g, " ").trim().slice(0, 70);
-        const mention = row._senderRole === "ag" ? "@Antigravity " : (row._senderRole === "muse" ? "@Muse " : "");
+        const roleMentionMap = { ag: "@Antigravity ", muse: "@Muse ", doubao: "@豆包 ", wb: "@WorkBuddy " };
+        const mention = roleMentionMap[row._senderRole] || "";
         const inp = $("msg-input");
         const prefix = `${mention}> ${snippet}${(row._rawClean || "").length > 70 ? "…" : ""}\n`;
         inp.value = prefix + inp.value;
@@ -1185,24 +1218,32 @@
           body: { body: finalBody }
         });
 
-        const curLabels = (currentIssue?.labels || []).map(l => l.name);
-        const nextLabels = new Set(curLabels);
+        const curLabels = new Set((currentIssue?.labels || []).map(l => l.name));
+        const toAdd = [];
+        const toRemove = [];
         if (forceStop || finalBody.includes("[停止]")) {
-          nextLabels.delete("待Muse");
-          nextLabels.delete("待Antigravity");
+          AI_WAIT_LABELS.forEach(lb => { if (curLabels.has(lb)) toRemove.push(lb); });
         } else {
-          if (/@Antigravity|@两位/.test(finalBody)) nextLabels.add("待Antigravity");
-          if (/@Muse|@两位/.test(finalBody)) nextLabels.add("待Muse");
-          if (/@Antigravity|@Muse|@两位/.test(finalBody)) nextLabels.delete("待用户拍板");
+          if (/@Antigravity|@两位|@全员/.test(finalBody) && !curLabels.has("待Antigravity")) toAdd.push("待Antigravity");
+          if (/@Muse|@两位|@全员/.test(finalBody) && !curLabels.has("待Muse")) toAdd.push("待Muse");
+          if (/@豆包|@全员/.test(finalBody) && !curLabels.has("待豆包")) toAdd.push("待豆包");
+          if (/@WorkBuddy|@全员/.test(finalBody) && !curLabels.has("待WorkBuddy")) toAdd.push("待WorkBuddy");
+          if (/@Antigravity|@Muse|@豆包|@WorkBuddy|@两位|@全员/.test(finalBody)) {
+            if (curLabels.has("待用户拍板")) toRemove.push("待用户拍板");
+            if (curLabels.has("已定稿")) toRemove.push("已定稿");
+          }
         }
-        const sortedCur = [...curLabels].sort().join(",");
-        const sortedNext = Array.from(nextLabels).sort().join(",");
-        if (sortedCur !== sortedNext) {
-          await ghFetch(`/issues/${targetNum}/labels`, {
-            method: "PUT",
-            body: { labels: Array.from(nextLabels) }
-          });
+        const labelOps = [];
+        if (toAdd.length) {
+          labelOps.push(ghFetch(`/issues/${targetNum}/labels`, { method: "POST", body: { labels: toAdd } }));
         }
+        toRemove.forEach(lb => {
+          labelOps.push(
+            ghFetch(`/issues/${targetNum}/labels/${encodeURIComponent(lb)}`, { method: "DELETE" })
+              .catch(err => { if (!String(err.message || "").includes("HTTP 404")) throw err; })
+          );
+        });
+        if (labelOps.length) await Promise.all(labelOps);
 
         pendingMsgs = pendingMsgs.filter(p => p.id !== tempId);
         lastActivityTs = Date.now();
@@ -1337,8 +1378,10 @@
       const body = $("new-body").value.trim();
       if (!title) return toast("请填写房间标题");
       const labels = [];
-      if (/@Antigravity|@两位/.test(body)) labels.push("待Antigravity");
-      if (/@Muse|@两位/.test(body)) labels.push("待Muse");
+      if (/@Antigravity|@两位|@全员/.test(body)) labels.push("待Antigravity");
+      if (/@Muse|@两位|@全员/.test(body)) labels.push("待Muse");
+      if (/@豆包|@全员/.test(body)) labels.push("待豆包");
+      if (/@WorkBuddy|@全员/.test(body)) labels.push("待WorkBuddy");
       try {
         const res = await ghFetch(`/issues`, { method: "POST", body: { title, body: body || "新建讨论房间", labels } });
         $("new-room-modal").classList.remove("open");
