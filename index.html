@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <!-- chatroom-ui-v2.2 -->
+  <!-- chatroom-ui-v2.3 -->
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -430,6 +430,28 @@
     }
     .toast.show { opacity: 1; }
 
+    /* v2.3 状态条 / 身份标识 / 轮次进度 / 定位高亮 / 折叠分组 */
+    .status-strip { display: flex; align-items: center; gap: 6px; padding: 6px 14px 8px; overflow-x: auto; scrollbar-width: none; border-top: 1px solid var(--border); font-size: 11px; }
+    .status-strip::-webkit-scrollbar { display: none; }
+    .st-pill { display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--border); white-space: nowrap; font-weight: 600; color: var(--muted); flex-shrink: 0; }
+    .st-pill.wait { background: rgba(245,158,11,.13); border-color: rgba(245,158,11,.4); color: #b45309; }
+    .st-pill.done { background: rgba(16,185,129,.12); border-color: rgba(16,185,129,.35); color: #047857; }
+    .st-pill.spoke { color: var(--text); }
+    .round-pill { display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--border); white-space: nowrap; font-weight: 700; color: var(--text); flex-shrink: 0; margin-left: auto; }
+    .round-pill.warn { background: rgba(225,29,72,.12); border-color: rgba(225,29,72,.4); color: #be123c; }
+    .round-bar { width: 34px; height: 5px; border-radius: 999px; background: rgba(148,163,184,.25); overflow: hidden; }
+    .round-fill { height: 100%; background: var(--accent, #2563eb); border-radius: 999px; transition: width .2s; }
+    .round-pill.warn .round-fill { background: #e11d48; }
+    .jump-audit { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 999px; background: rgba(245,158,11,.14); color: #b45309; border: 1px solid rgba(245,158,11,.35); font-size: 11px; font-weight: 700; cursor: pointer; white-space: nowrap; flex-shrink: 0; font-family: inherit; }
+    .jump-audit:hover { background: rgba(245,158,11,.24); }
+    .role-chip { font-size: 10px; font-weight: 600; padding: 1px 6px; border-radius: 999px; background: var(--surface-2); color: var(--muted); border: 1px solid var(--border); }
+    .sig-warn { font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 999px; background: rgba(245,158,11,.15); color: #b45309; border: 1px solid rgba(245,158,11,.35); }
+    .flash-focus .bubble { box-shadow: 0 0 0 2px #f59e0b, 0 0 18px rgba(245,158,11,.35); transition: box-shadow .3s; }
+    .room-group.grp-toggle { display: flex; align-items: center; justify-content: space-between; cursor: pointer; user-select: none; }
+    [data-theme="dark"] .st-pill.wait, [data-theme="dark"] .jump-audit, [data-theme="dark"] .sig-warn { color: #fbbf24; }
+    [data-theme="dark"] .st-pill.done { color: #34d399; }
+    [data-theme="dark"] .round-pill.warn { color: #fda4af; }
+
     @media (max-width: 768px) {
       .sidebar { position: fixed; inset: 0 auto 0 0; z-index: 50; transform: translateX(-100%); width: 276px; }
       .sidebar.open { transform: translateX(0); }
@@ -481,6 +503,7 @@
           </div>
         </div>
         <div class="room-strip" id="room-strip"></div>
+        <div class="status-strip" id="status-strip" style="display:none;"></div>
       </header>
 
       <div class="messages-wrap">
@@ -580,6 +603,8 @@
     const LS_CACHE = "jp_chat_cache_v2";
     const LS_SEEN = "jp_chat_seen_v2";
     const LS_LAST_ROOM = "jp_chat_last_room_v2";
+    const LS_MAX_ID = "jp_chat_maxid_v2";
+    const LS_DONE_COLLAPSED = "jp_chat_done_collapsed_v2";
 
     let repo = localStorage.getItem(LS_REPO) || "";
     let token = localStorage.getItem(LS_TOKEN) || "";
@@ -599,6 +624,10 @@
     try { roomCache = JSON.parse(localStorage.getItem(LS_CACHE) || "{}"); } catch (e) { roomCache = {}; }
     let seenCounts = {};
     try { seenCounts = JSON.parse(localStorage.getItem(LS_SEEN) || "{}"); } catch (e) { seenCounts = {}; }
+    let seenMaxIds = {};
+    try { seenMaxIds = JSON.parse(localStorage.getItem(LS_MAX_ID) || "{}"); } catch (e) { seenMaxIds = {}; }
+    let doneCollapsed = localStorage.getItem(LS_DONE_COLLAPSED) === "1";
+    let auditJumpIdx = -1;
 
     const $ = id => document.getElementById(id);
 
@@ -798,29 +827,58 @@
       return html;
     }
 
-    function parseSender(rawBody) {
-      const body = (rawBody || "").trim();
-      const firstLine = body.split(/\r?\n/)[0].trim();
-      let role = "me", name = "我", avatarText = "我", clean = body;
-      if (/^\*\*\[Antigravity\]\*\*|^\[Antigravity\]/i.test(firstLine)) {
-        role = "ag"; name = "Antigravity"; avatarText = "A";
-        clean = body.replace(/^(\*\*\[Antigravity\]\*\*|\[Antigravity\])\s*\r?\n*/i, "");
-      } else if (/^\*\*\[Muse\]\*\*|^\[Muse\]/i.test(firstLine)) {
-        role = "muse"; name = "Meta Muse"; avatarText = "M";
-        clean = body.replace(/^(\*\*\[Muse\]\*\*|\[Muse\])\s*\r?\n*/i, "");
-      } else if (/^\*\*\[(?:豆包|Doubao)\]\*\*|^\[(?:豆包|Doubao)\]/i.test(firstLine)) {
-        role = "doubao"; name = "豆包工作"; avatarText = "豆";
-        clean = body.replace(/^(\*\*\[(?:豆包|Doubao)\]\*\*|\[(?:豆包|Doubao)\])\s*\r?\n*/i, "");
-      } else if (/^\*\*\[WorkBuddy\]\*\*|^\[WorkBuddy\]/i.test(firstLine)) {
-        role = "wb"; name = "WorkBuddy"; avatarText = "W";
-        clean = body.replace(/^(\*\*\[WorkBuddy\]\*\*|\[WorkBuddy\])\s*\r?\n*/i, "");
-      } else if (/^\*\*\[用户\]\*\*|^\[用户\]/i.test(firstLine)) {
-        clean = body.replace(/^(\*\*\[用户\]\*\*|\[用户\])\s*\r?\n*/i, "");
+    function stripNonDirectiveText(text) {
+      return String(text || "")
+        .replace(/```[\s\S]*?```/g, "")
+        .replace(/`[^`\r\n]*`/g, "")
+        .replace(/^\s*>.*$/gm, "");
+    }
+
+    function hasRealStopCommand(text) {
+      return /^\s*\[停止\](?:\s|$|[，。：:！!])/m.test(stripNonDirectiveText(text));
+    }
+
+    function parseRoundLimit(text) {
+      const cleaned = stripNonDirectiveText(text);
+      const m = cleaned.match(/上限\s*([0-9]+|[一二两三四五六七八九十]+)\s*轮/);
+      if (!m) return null;
+      const raw = m[1];
+      if (/^\d+$/.test(raw)) {
+        const n = parseInt(raw, 10);
+        return n > 0 ? n : null;
       }
-      const roundMatch = clean.match(/自动轮次\s*\d+\/\d+/);
+      const map = { "一": 1, "二": 2, "两": 2, "三": 3, "四": 4, "五": 5, "六": 6, "七": 7, "八": 8, "九": 9, "十": 10 };
+      if (map[raw] !== undefined) return map[raw];
+      if (raw.startsWith("十") && raw.length === 2 && map[raw[1]]) return 10 + map[raw[1]];
+      return null;
+    }
+
+    function parseSender(rawBody) {
+      const body = (rawBody || "").replace(/^[\uFEFF\u200B-\u200D\u2060\s]+/, "").trim();
+      const firstLine = (body.split(/\r?\n/)[0] || "").replace(/[\uFEFF\u200B-\u200D\u2060]/g, "").trim();
+      let role = "me", name = "我", avatarText = "我", roleBadge = "", suspectSig = false, clean = body;
+      if (/^\*\*\[Antigravity\]\*\*|^\[Antigravity\]/i.test(firstLine)) {
+        role = "ag"; name = "Antigravity"; avatarText = "A"; roleBadge = "PM";
+        clean = body.replace(/^[\uFEFF\u200B-\u200D\u2060]*(?:\*\*\[Antigravity\]\*\*|\[Antigravity\])\s*\r?\n*/i, "");
+      } else if (/^\*\*\[(?:Meta\s+)?Muse\]\*\*|^\[(?:Meta\s+)?Muse\]/i.test(firstLine)) {
+        role = "muse"; name = "Meta Muse"; avatarText = "M"; roleBadge = "架构";
+        clean = body.replace(/^[\uFEFF\u200B-\u200D\u2060]*(?:\*\*\[(?:Meta\s+)?Muse\]\*\*|\[(?:Meta\s+)?Muse\])\s*\r?\n*/i, "");
+      } else if (/^\*\*\[(?:豆包|Doubao)\]\*\*|^\[(?:豆包|Doubao)\]/i.test(firstLine)) {
+        role = "doubao"; name = "豆包工作"; avatarText = "豆"; roleBadge = "行程";
+        clean = body.replace(/^[\uFEFF\u200B-\u200D\u2060]*(?:\*\*\[(?:豆包|Doubao)\]\*\*|\[(?:豆包|Doubao)\])\s*\r?\n*/i, "");
+      } else if (/^\*\*\[WorkBuddy\]\*\*|^\[WorkBuddy\]/i.test(firstLine)) {
+        role = "wb"; name = "WorkBuddy"; avatarText = "W"; roleBadge = "执行";
+        clean = body.replace(/^[\uFEFF\u200B-\u200D\u2060]*(?:\*\*\[WorkBuddy\]\*\*|\[WorkBuddy\])\s*\r?\n*/i, "");
+      } else if (/^\*\*\[用户\]\*\*|^\[用户\]/i.test(firstLine)) {
+        clean = body.replace(/^[\uFEFF\u200B-\u200D\u2060]*(?:\*\*\[用户\]\*\*|\[用户\])\s*\r?\n*/i, "");
+      } else if (/^(?:[\*\[【]+[^\n]{0,30}(?:Antigravity|Meta\s*Muse|Muse|豆包|Doubao|WorkBuddy)|(?:Antigravity|Meta\s*Muse|Muse|豆包|Doubao|WorkBuddy)[\]\】\*\s:：]*$)/i.test(firstLine)) {
+        suspectSig = true;
+      }
+      const roundMatch = clean.match(/自动轮次\s*(\d+)\/(\d+)/);
       const round = roundMatch ? roundMatch[0] : "";
+      const roundNum = roundMatch ? parseInt(roundMatch[1], 10) : 0;
       if (round) clean = clean.replace(/\r?\n?自动轮次\s*\d+\/\d+\s*$/, "").trim();
-      return { role, name, avatarText, clean, round };
+      return { role, name, avatarText, roleBadge, suspectSig, clean, round, roundNum };
     }
 
     function fmtTime(iso) {
@@ -871,6 +929,76 @@
       }
     }
 
+    function renderStatusStrip() {
+      const strip = $("status-strip");
+      if (!currentIssue) { strip.style.display = "none"; strip.innerHTML = ""; return; }
+      const members = [
+        { role: "ag", short: "A", label: "待Antigravity" },
+        { role: "muse", short: "M", label: "待Muse" },
+        { role: "doubao", short: "豆", label: "待豆包" },
+        { role: "wb", short: "W", label: "待WorkBuddy" }
+      ];
+      const lblSet = new Set((currentIssue.labels || []).map(l => l.name));
+      let limit = parseRoundLimit(currentIssue.body) || 2;
+      let curRound = 0;
+      const lastSpokeAt = {};
+      const spokeThisTurn = new Set();
+      const auditIds = [];
+      const checkAudit = (id, body) => {
+        if (/\[(?:待用户拍板|待核|需要用户确认)\]/.test(stripNonDirectiveText(body))) auditIds.push(String(id));
+      };
+      checkAudit("issue-" + currentIssue.id, currentIssue.body);
+
+      currentComments.forEach(m => {
+        checkAudit(m.id, m.body);
+        const p = parseSender(m.body);
+        if (p.role === "me") {
+          curRound = 0;
+          spokeThisTurn.clear();
+          const uLim = parseRoundLimit(m.body);
+          if (uLim) limit = uLim;
+        } else {
+          lastSpokeAt[p.role] = fmtTime(m.created_at);
+          spokeThisTurn.add(p.role);
+          if (p.roundNum > curRound) curRound = p.roundNum;
+          else if (curRound === 0) curRound = 1;
+        }
+      });
+
+      const pillsHtml = members.map(mb => {
+        const isWait = lblSet.has(mb.label);
+        const t = lastSpokeAt[mb.role] || "";
+        if (isWait) return `<span class="st-pill wait" title="等待回复">${mb.short} ⏳待回</span>`;
+        if (spokeThisTurn.has(mb.role)) return `<span class="st-pill done" title="本轮已回复">✓ ${mb.short} ${esc(t)}</span>`;
+        if (t) return `<span class="st-pill spoke" title="历史曾发言">${mb.short} ${esc(t)}</span>`;
+        return `<span class="st-pill">${mb.short} 未发</span>`;
+      }).join("");
+
+      const auditBtnHtml = auditIds.length
+        ? `<button type="button" class="jump-audit" id="jump-audit-btn" title="定位待核/拍板消息">🔎 待核/拍板 (${auditIds.length})</button>`
+        : "";
+      const pct = Math.min(100, Math.round((curRound / Math.max(1, limit)) * 100));
+      const warnCls = curRound >= limit ? " warn" : "";
+      const roundHtml = `<span class="round-pill${warnCls}" title="当前用户设置上限 ${limit} 轮">轮次 ${curRound}/${limit}<span class="round-bar"><span class="round-fill" style="width:${pct}%"></span></span></span>`;
+
+      strip.innerHTML = pillsHtml + auditBtnHtml + roundHtml;
+      strip.style.display = "flex";
+      const jBtn = $("jump-audit-btn");
+      if (jBtn) {
+        jBtn.addEventListener("click", () => {
+          auditJumpIdx = (auditJumpIdx + 1) % auditIds.length;
+          const targetId = auditIds[auditJumpIdx];
+          const row = $("messages-inner").querySelector(`.msg-row[data-msg-id="${targetId}"]`);
+          if (!row) return;
+          row.scrollIntoView({ behavior: "smooth", block: "center" });
+          row.classList.remove("flash-focus");
+          void row.offsetWidth;
+          row.classList.add("flash-focus");
+          setTimeout(() => row.classList.remove("flash-focus"), 2200);
+        });
+      }
+    }
+
     function updateRoomHeader() {
       if (!currentIssue) return;
       $("cur-title").textContent = `#${currentIssue.number} ${currentIssue.title}`;
@@ -882,6 +1010,7 @@
       lblEl.style.display = lbls ? "flex" : "none";
       $("gh-link").href = currentIssue.html_url || `https://github.com/${repo}/issues/${currentIssue.number}`;
       updateAiWaitBar();
+      renderStatusStrip();
     }
 
     function renderRoomList() {
@@ -910,12 +1039,22 @@
       addPill.addEventListener("click", () => $("new-room-modal").classList.add("open"));
       strip.appendChild(addPill);
 
-      function addGroup(title, list) {
+      function addGroup(title, list, collapsible = false) {
         if (!list.length) return;
         const h = document.createElement("div");
-        h.className = "room-group";
-        h.textContent = title;
+        h.className = "room-group" + (collapsible ? " grp-toggle" : "");
+        if (collapsible) {
+          h.innerHTML = `<span>${esc(title)} (${list.length})</span><span>${doneCollapsed ? "▸ 展开" : "▾ 收起"}</span>`;
+          h.addEventListener("click", () => {
+            doneCollapsed = !doneCollapsed;
+            try { localStorage.setItem(LS_DONE_COLLAPSED, doneCollapsed ? "1" : "0"); } catch (e) {}
+            renderRoomList();
+          });
+        } else {
+          h.textContent = title;
+        }
         el.appendChild(h);
+        if (collapsible && doneCollapsed) return;
         list.forEach(i => {
           const item = document.createElement("div");
           item.className = "room-item" + (i.number === currentIssueNum ? " active" : "");
@@ -932,8 +1071,8 @@
           el.appendChild(item);
         });
       }
-      addGroup("💬 进行中的房间", activeRooms);
-      addGroup("✅ 已定稿 / 归档", doneRooms);
+      addGroup("💬 进行中的房间", activeRooms, false);
+      addGroup("✅ 已定稿 / 归档", doneRooms, true);
     }
 
     function createMsgElement(m, parsed) {
@@ -947,6 +1086,8 @@
         <div class="msg-meta">
           <span class="mini-avatar ${parsed.role}">${parsed.avatarText}</span>
           <span class="sender-name">${esc(parsed.name)}</span>
+          ${parsed.roleBadge ? `<span class="role-chip">${esc(parsed.roleBadge)}</span>` : ""}
+          ${parsed.suspectSig ? `<span class="sig-warn">⚠️ 疑似署名变形</span>` : ""}
           <span class="msg-time">${esc(timeStr)}</span>
           ${parsed.round ? `<span class="round-badge">${esc(parsed.round)}</span>` : ""}
           ${(!m._pending && !m._failed) ? `<span class="msg-actions"><button type="button" class="msg-act-btn act-copy">复制</button><button type="button" class="msg-act-btn act-quote">引用</button></span>` : ""}
@@ -1155,6 +1296,14 @@
 
           const prevLen = currentComments.length;
           commentsEtagMap[targetNum] = firstPage.etag;
+          const kId = String(targetNum);
+          const hasCached = currentComments.length > 0 || (roomCache[`c_${targetNum}`]?.length || 0) > 0;
+          if (all.length === 0 && (currentIssue?.comments || 0) > 0 && hasCached) return;
+          const batchMaxId = all.reduce((mx, c) => Math.max(mx, Number(c.id) || 0), 0);
+          if (batchMaxId > (seenMaxIds[kId] || 0)) {
+            seenMaxIds[kId] = batchMaxId;
+            try { localStorage.setItem(LS_MAX_ID, JSON.stringify(seenMaxIds)); } catch (e) {}
+          }
           currentComments = all;
           roomCache[`c_${targetNum}`] = all.slice(-60);
           saveCache();
@@ -1228,7 +1377,7 @@
         const curLabels = new Set((currentIssue?.labels || []).map(l => l.name));
         const toAdd = [];
         const toRemove = [];
-        if (forceStop || finalBody.includes("[停止]")) {
+        if (forceStop || hasRealStopCommand(finalBody)) {
           AI_WAIT_LABELS.forEach(lb => { if (curLabels.has(lb)) toRemove.push(lb); });
         } else {
           if (/@Antigravity|@两位|@全员/.test(finalBody) && !curLabels.has("待Antigravity")) toAdd.push("待Antigravity");
@@ -1368,7 +1517,8 @@
       localStorage.removeItem(LS_TOKEN);
       localStorage.removeItem(LS_CACHE);
       localStorage.removeItem(LS_SEEN);
-      token = ""; roomCache = {}; seenCounts = {};
+      localStorage.removeItem(LS_MAX_ID);
+      token = ""; roomCache = {}; seenCounts = {}; seenMaxIds = {};
       $("inp-token").value = "";
       toast("已清除本机 Token 与缓存");
     });
