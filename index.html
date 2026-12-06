@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <!-- chatroom-ui-v2.3 -->
+  <!-- chatroom-ui-v2.4 -->
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -452,6 +452,44 @@
     [data-theme="dark"] .st-pill.done { color: #34d399; }
     [data-theme="dark"] .round-pill.warn { color: #fda4af; }
 
+    /* v2.4 5棒顺序接力发言控件与进度条 */
+    .relay-bar { margin: 6px 0 6px; padding: 6px 9px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--border); display: flex; flex-direction: column; gap: 6px; }
+    .relay-head { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; font-size: 11px; }
+    .relay-title { font-weight: 700; color: var(--muted); margin-right: 2px; white-space: nowrap; }
+    .relay-add, .relay-preset, .relay-clear { font-family: inherit; font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface, #fff); color: var(--text); cursor: pointer; white-space: nowrap; transition: transform .1s, opacity .15s; }
+    .relay-add:hover:not(:disabled), .relay-preset:hover, .relay-clear:hover { transform: translateY(-1px); }
+    .relay-add:disabled { opacity: .45; cursor: not-allowed; }
+    .relay-add.ag { border-color: rgba(37,99,235,.4); color: #1d4ed8; }
+    .relay-add.doubao { border-color: rgba(249,115,22,.4); color: #c2410c; }
+    .relay-add.muse { border-color: rgba(139,92,246,.4); color: #6d28d9; }
+    .relay-add.wb { border-color: rgba(13,148,136,.4); color: #0f766e; }
+    .relay-preset { border-color: rgba(16,185,129,.45); background: rgba(16,185,129,.1); color: #047857; }
+    .relay-count { margin-left: auto; font-weight: 700; color: var(--muted); font-size: 11px; }
+    .relay-clear { color: #be123c; border-color: rgba(225,29,72,.3); background: rgba(225,29,72,.08); }
+    .relay-chain { display: flex; align-items: center; gap: 4px; overflow-x: auto; scrollbar-width: none; padding-top: 2px; }
+    .relay-chain::-webkit-scrollbar { display: none; }
+    .relay-chip { display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; white-space: nowrap; border: 1px solid var(--border); background: var(--surface, #fff); }
+    .relay-chip.ag { border-color: rgba(37,99,235,.4); color: #1d4ed8; background: rgba(37,99,235,.08); }
+    .relay-chip.doubao { border-color: rgba(249,115,22,.4); color: #c2410c; background: rgba(249,115,22,.08); }
+    .relay-chip.muse { border-color: rgba(139,92,246,.4); color: #6d28d9; background: rgba(139,92,246,.08); }
+    .relay-chip.wb { border-color: rgba(13,148,136,.4); color: #0f766e; background: rgba(13,148,136,.08); }
+    .relay-chip-del { border: none; background: transparent; color: inherit; font-weight: 800; cursor: pointer; padding: 0 2px; font-size: 12px; line-height: 1; opacity: .75; }
+    .relay-chip-del:hover { opacity: 1; }
+    .relay-arrow { color: var(--muted); font-size: 11px; font-weight: 700; flex-shrink: 0; }
+    .relay-strip { display: inline-flex; align-items: center; gap: 3px; padding: 2px 8px; border-radius: 999px; background: rgba(37,99,235,.08); border: 1px solid rgba(37,99,235,.28); font-weight: 700; color: var(--text); flex-shrink: 0; white-space: nowrap; }
+    .relay-step { padding: 0 3px; border-radius: 4px; }
+    .relay-step.done { color: #047857; }
+    .relay-step.cur { background: rgba(245,158,11,.2); color: #b45309; }
+    .relay-tag { display: inline-flex; align-items: center; gap: 6px; margin: 4px 4px 2px 0; padding: 3px 8px; border-radius: 8px; background: rgba(37,99,235,.09); border: 1px solid rgba(37,99,235,.25); font-size: 11.5px; }
+    .relay-tag .rt-k { font-weight: 800; color: #1d4ed8; }
+    [data-theme="dark"] .relay-add.ag, [data-theme="dark"] .relay-chip.ag, [data-theme="dark"] .relay-tag .rt-k { color: #93c5fd; }
+    [data-theme="dark"] .relay-add.doubao, [data-theme="dark"] .relay-chip.doubao { color: #fdba74; }
+    [data-theme="dark"] .relay-add.muse, [data-theme="dark"] .relay-chip.muse { color: #c4b5fd; }
+    [data-theme="dark"] .relay-add.wb, [data-theme="dark"] .relay-chip.wb { color: #5eead4; }
+    [data-theme="dark"] .relay-preset, [data-theme="dark"] .relay-step.done { color: #34d399; }
+    [data-theme="dark"] .relay-step.cur { color: #fbbf24; }
+    [data-theme="dark"] .relay-clear { color: #fda4af; }
+
     @media (max-width: 768px) {
       .sidebar { position: fixed; inset: 0 auto 0 0; z-index: 50; transform: translateX(-100%); width: 276px; }
       .sidebar.open { transform: translateX(0); }
@@ -538,6 +576,19 @@
               <option value="5">上限5轮</option>
             </select>
             <button class="q-btn stop" id="stop-btn">🛑 停止</button>
+          </div>
+          <div class="relay-bar" id="relay-bar">
+            <div class="relay-head">
+              <span class="relay-title">🎯 顺序接力</span>
+              <button type="button" class="relay-add ag" data-relay="ag">+反重力</button>
+              <button type="button" class="relay-add doubao" data-relay="doubao">+豆包</button>
+              <button type="button" class="relay-add muse" data-relay="muse">+Muse</button>
+              <button type="button" class="relay-add wb" data-relay="wb">+WorkBuddy</button>
+              <button type="button" class="relay-preset" id="relay-preset-btn" title="反重力→豆包→Muse→WorkBuddy→反重力">⚡五棒预设</button>
+              <span class="relay-count" id="relay-count">0/5</span>
+              <button type="button" class="relay-clear" id="relay-clear-btn" style="display:none;">清空</button>
+            </div>
+            <div class="relay-chain" id="relay-chain" style="display:none;"></div>
           </div>
           <div class="input-row">
             <textarea id="msg-input" rows="1" placeholder="发消息…（Ctrl/Cmd+Enter 发送）"></textarea>
@@ -628,6 +679,15 @@
     try { seenMaxIds = JSON.parse(localStorage.getItem(LS_MAX_ID) || "{}"); } catch (e) { seenMaxIds = {}; }
     let doneCollapsed = localStorage.getItem(LS_DONE_COLLAPSED) === "1";
     let auditJumpIdx = -1;
+
+    const RELAY_MAX = 5;
+    const RELAY_AI_META = {
+      ag:     { canon: "Antigravity", short: "A",  name: "Antigravity", label: "待Antigravity" },
+      doubao: { canon: "豆包",        short: "豆", name: "豆包工作",    label: "待豆包" },
+      muse:   { canon: "Muse",        short: "M",  name: "Meta Muse",   label: "待Muse" },
+      wb:     { canon: "WorkBuddy",   short: "W",  name: "WorkBuddy",   label: "待WorkBuddy" }
+    };
+    let relayQueue = [];
 
     const $ = id => document.getElementById(id);
 
@@ -821,6 +881,12 @@
         }
 
         if (!line.trim()) { i++; continue; }
+        const rTag = line.trim().match(/^\[(发言顺序|当前棒次|接力交棒|接力完成)[:：]\s*([^\]]+)\]$/);
+        if (rTag) {
+          html += `<div class="relay-tag"><span class="rt-k">${esc(rTag[1])}</span><span>${esc(rTag[2])}</span></div>`;
+          i++;
+          continue;
+        }
         html += `<p>${renderInline(line)}</p>`;
         i++;
       }
@@ -851,6 +917,92 @@
       if (map[raw] !== undefined) return map[raw];
       if (raw.startsWith("十") && raw.length === 2 && map[raw[1]]) return 10 + map[raw[1]];
       return null;
+    }
+
+    function normalizeRelayKey(raw) {
+      const s = String(raw || "").trim().toLowerCase().replace(/^@/, "");
+      if (!s) return null;
+      if (/^(antigravity|反重力|ag)$/.test(s)) return "ag";
+      if (/^(豆包|豆包工作|doubao)$/.test(s)) return "doubao";
+      if (/^(muse|meta\s*muse)$/.test(s)) return "muse";
+      if (/^(workbuddy|wb)$/.test(s)) return "wb";
+      return null;
+    }
+
+    function formatRelayDirective(queue, selectedLimit) {
+      const list = (Array.isArray(queue) ? queue : []).map(normalizeRelayKey).filter(Boolean).slice(0, RELAY_MAX);
+      if (!list.length) return null;
+      const seq = list.map((k, idx) => `${idx + 1}.${RELAY_AI_META[k].canon}`).join(" -> ");
+      const first = RELAY_AI_META[list[0]];
+      const baseLim = parseInt(selectedLimit, 10) || 2;
+      const effLimit = Math.max(baseLim, list.length);
+      return {
+        block: `[发言顺序: ${seq}]\n[当前棒次: 1/${list.length} -> @${first.canon}]`,
+        firstLabel: first.label,
+        effLimit
+      };
+    }
+
+    function parseRelayState(issueBody, comments) {
+      const seq = [{ id: "issue", body: issueBody || "" }, ...(Array.isArray(comments) ? comments : [])];
+      let relay = null;
+      seq.forEach(m => {
+        const p = parseSender(m.body);
+        const cleanDir = stripNonDirectiveText(m.body);
+        if (p.role === "me") {
+          if (hasRealStopCommand(m.body)) {
+            relay = null;
+            return;
+          }
+          const om = cleanDir.match(/\[发言顺序[:：]\s*([^\]]+)\]/);
+          if (om) {
+            const steps = om[1].split(/->|→|,|，/).map(s => normalizeRelayKey(s.replace(/^\s*\d+\.\s*/, ""))).filter(Boolean).slice(0, RELAY_MAX);
+            relay = steps.length ? { steps, completed: 0, done: false } : null;
+          } else {
+            relay = null;
+          }
+        } else if (relay && !relay.done) {
+          if (/\[接力完成[:：]/.test(cleanDir)) {
+            relay.completed = relay.steps.length;
+            relay.done = true;
+          } else {
+            const hm = cleanDir.match(/\[接力交棒[:：]\s*(\d+)\s*\/\s*(\d+)/);
+            if (hm) {
+              const nextIdx = Math.max(0, Math.min(relay.steps.length, parseInt(hm[1], 10) - 1));
+              if (nextIdx > relay.completed) relay.completed = nextIdx;
+              if (relay.completed >= relay.steps.length) relay.done = true;
+            } else if (p.role === relay.steps[relay.completed]) {
+              relay.completed++;
+              if (relay.completed >= relay.steps.length) relay.done = true;
+            }
+          }
+        }
+      });
+      return relay;
+    }
+
+    function renderRelayBar() {
+      const cntEl = $("relay-count");
+      const clrBtn = $("relay-clear-btn");
+      const chainEl = $("relay-chain");
+      const sendBtn = $("send-btn");
+      if (!cntEl || !clrBtn || !chainEl || !sendBtn) return;
+      cntEl.textContent = `${relayQueue.length}/${RELAY_MAX}`;
+      clrBtn.style.display = relayQueue.length ? "inline-flex" : "none";
+      document.querySelectorAll(".relay-add").forEach(b => { b.disabled = relayQueue.length >= RELAY_MAX; });
+      sendBtn.textContent = relayQueue.length ? `接力发送 (${relayQueue.length}棒)` : "发送";
+      if (!relayQueue.length) {
+        chainEl.style.display = "none";
+        chainEl.innerHTML = "";
+        return;
+      }
+      const nums = ["①", "②", "③", "④", "⑤"];
+      chainEl.innerHTML = relayQueue.map((k, idx) => {
+        const meta = RELAY_AI_META[k];
+        const chip = `<span class="relay-chip ${k}">${nums[idx] || (idx + 1)} ${esc(meta.canon)}<button type="button" class="relay-chip-del" data-idx="${idx}" title="移除此棒">×</button></span>`;
+        return (idx < relayQueue.length - 1) ? `${chip}<span class="relay-arrow">→</span>` : chip;
+      }).join("");
+      chainEl.style.display = "flex";
     }
 
     function parseSender(rawBody) {
@@ -977,11 +1129,23 @@
       const auditBtnHtml = auditIds.length
         ? `<button type="button" class="jump-audit" id="jump-audit-btn" title="定位待核/拍板消息">🔎 待核/拍板 (${auditIds.length})</button>`
         : "";
+      const relayState = parseRelayState(currentIssue.body, currentComments);
+      let relayStripHtml = "";
+      if (relayState && relayState.steps.length) {
+        const nums = ["①", "②", "③", "④", "⑤"];
+        const stepHtml = relayState.steps.map((k, idx) => {
+          const short = RELAY_AI_META[k]?.short || k;
+          if (relayState.done || idx < relayState.completed) return `<span class="relay-step done">${nums[idx]}${short}✓</span>`;
+          if (idx === relayState.completed) return `<span class="relay-step cur">${nums[idx]}${short}⏳</span>`;
+          return `<span class="relay-step">${nums[idx]}${short}</span>`;
+        }).join("→");
+        relayStripHtml = `<span class="relay-strip" title="当前顺序接力进度">🎯 ${stepHtml}${relayState.done ? " 🎉完成" : ""}</span>`;
+      }
       const pct = Math.min(100, Math.round((curRound / Math.max(1, limit)) * 100));
       const warnCls = curRound >= limit ? " warn" : "";
       const roundHtml = `<span class="round-pill${warnCls}" title="当前用户设置上限 ${limit} 轮">轮次 ${curRound}/${limit}<span class="round-bar"><span class="round-fill" style="width:${pct}%"></span></span></span>`;
 
-      strip.innerHTML = pillsHtml + auditBtnHtml + roundHtml;
+      strip.innerHTML = pillsHtml + relayStripHtml + auditBtnHtml + roundHtml;
       strip.style.display = "flex";
       const jBtn = $("jump-audit-btn");
       if (jBtn) {
@@ -1349,8 +1513,17 @@
       if (!raw) return;
 
       const limit = $("round-limit").value;
+      const activeRelay = (!forceStop && overrideText === undefined && relayQueue.length) ? [...relayQueue] : [];
       let finalBody = raw;
-      if (!forceStop && limit !== "2" && !/\[上限\d+轮\]/.test(finalBody)) {
+      if (activeRelay.length) {
+        const rd = formatRelayDirective(activeRelay, limit);
+        if (rd) {
+          finalBody += `\n${rd.block}`;
+          if (!/\[上限\d+轮\]/.test(finalBody)) {
+            finalBody += `\n[上限${rd.effLimit}轮]`;
+          }
+        }
+      } else if (!forceStop && limit !== "2" && !/\[上限\d+轮\]/.test(finalBody)) {
         finalBody += `\n[上限${limit}轮]`;
       }
 
@@ -1365,6 +1538,10 @@
       if (overrideText === undefined) {
         $("msg-input").value = "";
         $("msg-input").style.height = "38px";
+        if (activeRelay.length) {
+          relayQueue = [];
+          renderRelayBar();
+        }
       }
       renderMessages(true, true);
 
@@ -1379,12 +1556,19 @@
         const toRemove = [];
         if (forceStop || hasRealStopCommand(finalBody)) {
           AI_WAIT_LABELS.forEach(lb => { if (curLabels.has(lb)) toRemove.push(lb); });
+        } else if (activeRelay.length) {
+          const firstLabel = RELAY_AI_META[activeRelay[0]].label;
+          if (!curLabels.has(firstLabel)) toAdd.push(firstLabel);
+          AI_WAIT_LABELS.forEach(lb => { if (lb !== firstLabel && curLabels.has(lb)) toRemove.push(lb); });
+          if (curLabels.has("待用户拍板")) toRemove.push("待用户拍板");
+          if (curLabels.has("已定稿")) toRemove.push("已定稿");
         } else {
-          if (/@Antigravity|@两位|@全员/.test(finalBody) && !curLabels.has("待Antigravity")) toAdd.push("待Antigravity");
-          if (/@Muse|@两位|@全员/.test(finalBody) && !curLabels.has("待Muse")) toAdd.push("待Muse");
-          if (/@豆包|@全员/.test(finalBody) && !curLabels.has("待豆包")) toAdd.push("待豆包");
-          if (/@WorkBuddy|@全员/.test(finalBody) && !curLabels.has("待WorkBuddy")) toAdd.push("待WorkBuddy");
-          if (/@Antigravity|@Muse|@豆包|@WorkBuddy|@两位|@全员/.test(finalBody)) {
+          const dirBody = stripNonDirectiveText(finalBody);
+          if (/@Antigravity|@两位|@全员/.test(dirBody) && !curLabels.has("待Antigravity")) toAdd.push("待Antigravity");
+          if (/@Muse|@两位|@全员/.test(dirBody) && !curLabels.has("待Muse")) toAdd.push("待Muse");
+          if (/@豆包|@全员/.test(dirBody) && !curLabels.has("待豆包")) toAdd.push("待豆包");
+          if (/@WorkBuddy|@全员/.test(dirBody) && !curLabels.has("待WorkBuddy")) toAdd.push("待WorkBuddy");
+          if (/@Antigravity|@Muse|@豆包|@WorkBuddy|@两位|@全员/.test(dirBody)) {
             if (curLabels.has("待用户拍板")) toRemove.push("待用户拍板");
             if (curLabels.has("已定稿")) toRemove.push("已定稿");
           }
@@ -1492,6 +1676,30 @@
         }
         inp.focus();
       });
+    });
+    document.querySelectorAll(".relay-add[data-relay]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        if (relayQueue.length >= RELAY_MAX) return toast("最多支持选择 5 棒顺序接力");
+        relayQueue.push(btn.dataset.relay);
+        renderRelayBar();
+      });
+    });
+    $("relay-preset-btn").addEventListener("click", () => {
+      relayQueue = ["ag", "doubao", "muse", "wb", "ag"];
+      renderRelayBar();
+    });
+    $("relay-clear-btn").addEventListener("click", () => {
+      relayQueue = [];
+      renderRelayBar();
+    });
+    $("relay-chain").addEventListener("click", e => {
+      const delBtn = e.target.closest(".relay-chip-del");
+      if (!delBtn) return;
+      const idx = parseInt(delBtn.dataset.idx, 10);
+      if (!Number.isNaN(idx)) {
+        relayQueue.splice(idx, 1);
+        renderRelayBar();
+      }
     });
     $("stop-btn").addEventListener("click", () => sendMessage("[停止] 本轮讨论先暂停，各方请勿再自动回复。", true));
     $("send-btn").addEventListener("click", () => sendMessage());
