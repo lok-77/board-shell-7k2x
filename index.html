@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <!-- chatroom-ui-v2.1 -->
+  <!-- chatroom-ui-v2.2 -->
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -549,15 +549,22 @@
   <!-- New Room Modal -->
   <div class="modal-bg" id="new-room-modal">
     <div class="modal">
-      <h2>＋ 新建三方讨论房间</h2>
-      <p>在私有仓库新建一个独立议题房间，双方全仓哨兵都会自动纳入监控。</p>
+      <h2>＋ 新建五方讨论房间</h2>
+      <p>在私有仓库新建一个独立议题房间，各方全仓哨兵都会自动纳入监控。</p>
       <div class="field">
         <label>房间标题</label>
-        <input id="new-title" placeholder="例如：行前装备最终核对" />
+        <input id="new-title" placeholder="例如：五方群聊首次报到测试" />
       </div>
       <div class="field">
-        <label>首条消息（可 @Antigravity / @Muse）</label>
-        <textarea id="new-body" rows="3" style="border-radius:10px;" placeholder="@Antigravity @Muse 请帮我确认一下…"></textarea>
+        <label>首条消息（点下方快捷点名）</label>
+        <div class="quick-bar" style="margin-bottom:6px;">
+          <button type="button" class="q-btn ag" data-new-insert="@Antigravity ">@Antigravity</button>
+          <button type="button" class="q-btn muse" data-new-insert="@Muse ">@Muse</button>
+          <button type="button" class="q-btn doubao" data-new-insert="@豆包 ">@豆包</button>
+          <button type="button" class="q-btn wb" data-new-insert="@WorkBuddy ">@WorkBuddy</button>
+          <button type="button" class="q-btn both" data-new-insert="@全员 ">@全员</button>
+        </div>
+        <textarea id="new-body" rows="3" style="border-radius:10px;" placeholder="@全员 请帮我一起评估一下…"></textarea>
       </div>
       <div class="modal-actions">
         <button class="btn-sec" id="close-new-btn">取消</button>
@@ -1327,7 +1334,17 @@
         inp.focus();
       });
     });
-    $("stop-btn").addEventListener("click", () => sendMessage("[停止] 本轮讨论先暂停，双方请勿再自动回复。", true));
+    document.querySelectorAll(".q-btn[data-new-insert]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const inp = $("new-body");
+        const ins = btn.dataset.newInsert;
+        if (!inp.value.includes(ins.trim())) {
+          inp.value = ins + inp.value;
+        }
+        inp.focus();
+      });
+    });
+    $("stop-btn").addEventListener("click", () => sendMessage("[停止] 本轮讨论先暂停，各方请勿再自动回复。", true));
     $("send-btn").addEventListener("click", () => sendMessage());
     $("msg-input").addEventListener("keydown", e => {
       if ((e.ctrlKey || e.metaKey) && e.key === "Enter") { e.preventDefault(); sendMessage(); }
