@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <!-- chatroom-ui-v2.5 -->
+  <!-- chatroom-ui-v2.6 -->
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -543,9 +543,35 @@
     .dec-btn.approve { background: rgba(16,185,129,0.14); border-color: rgba(16,185,129,0.48); color: #047857; }
     .dec-btn.revise { background: rgba(245,158,11,0.14); border-color: rgba(245,158,11,0.45); color: #b45309; }
     .dec-btn.handoff { background: rgba(37,99,235,0.12); border-color: rgba(37,99,235,0.38); color: #1d4ed8; }
+    .dec-btn.archive { background: var(--chip-bg); border-color: var(--border); color: var(--muted); }
     html[data-theme="dark"] .dec-btn.approve { color: #34d399; }
     html[data-theme="dark"] .dec-btn.revise { color: #fbbf24; }
     html[data-theme="dark"] .dec-btn.handoff { color: #93c5fd; }
+
+    /* v2.6 自由讨论模式 UI 与实时倒计时 */
+    .q-btn.free-toggle { border-color: rgba(234,88,12,0.42); color: #c2410c; background: rgba(249,115,22,0.09); }
+    .q-btn.free-toggle.active { background: #ea580c; color: #fff; border-color: #ea580c; }
+    html[data-theme="dark"] .q-btn.free-toggle { color: #fdba74; }
+    html[data-theme="dark"] .q-btn.free-toggle.active { color: #fff; }
+    .free-bar { margin: 6px 0 6px; padding: 7px 10px; border-radius: 10px; background: rgba(249,115,22,0.08); border: 1px solid rgba(249,115,22,0.32); display: flex; flex-direction: column; gap: 6px; }
+    .free-bar.collapsed { display: none; }
+    .free-head { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 11px; }
+    .free-sel { border: 1px solid var(--border); border-radius: 999px; padding: 3px 8px; font-size: 11px; font-weight: 600; background: var(--surface, #fff); color: var(--text); font-family: inherit; }
+    .free-chk { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 600; color: var(--text); cursor: pointer; white-space: nowrap; }
+    .free-note { font-size: 10.5px; color: var(--muted); }
+    .free-strip { display: inline-flex; align-items: center; gap: 4px; padding: 2px 9px; border-radius: 999px; background: rgba(249,115,22,0.14); border: 1px solid rgba(249,115,22,0.42); color: #c2410c; font-weight: 700; white-space: nowrap; flex-shrink: 0; }
+    .free-strip.free-soon { background: rgba(245,158,11,0.22); border-color: #f59e0b; color: #92400e; }
+    .free-strip.free-expired { background: rgba(148,163,184,0.16); border-color: var(--border); color: var(--muted); }
+    html[data-theme="dark"] .free-strip { color: #fdba74; }
+    html[data-theme="dark"] .free-strip.free-soon { color: #fde68a; }
+    .free-act {
+      display: inline-flex; align-items: center; gap: 3px; padding: 3px 8px; border-radius: 999px;
+      border: 1px solid rgba(249,115,22,0.42); background: rgba(249,115,22,0.1); color: #c2410c;
+      font-size: 11px; font-weight: 700; cursor: pointer; white-space: nowrap; flex-shrink: 0; font-family: inherit;
+    }
+    .free-act.end { border-color: rgba(225,29,72,0.42); background: rgba(225,29,72,0.1); color: #be123c; }
+    html[data-theme="dark"] .free-act { color: #fdba74; }
+    html[data-theme="dark"] .free-act.end { color: #fda4af; }
     .dec-handoff-row { display: none; flex-wrap: wrap; gap: 6px; padding-top: 4px; border-top: 1px dashed var(--border); align-items: center; font-size: 11.5px; color: var(--muted); }
     .dec-handoff-row.open { display: flex; }
 
@@ -691,6 +717,7 @@
               <option value="5">上限5轮</option>
             </select>
             <button type="button" class="q-btn relay-toggle" id="relay-toggle-btn">🎯 接力</button>
+            <button type="button" class="q-btn free-toggle" id="free-toggle-btn">🔥 自由聊</button>
             <button class="q-btn stop" id="stop-btn">🛑 停止</button>
           </div>
           <div class="relay-bar" id="relay-bar">
@@ -705,6 +732,37 @@
               <button type="button" class="relay-clear" id="relay-clear-btn" style="display:none;">清空</button>
             </div>
             <div class="relay-chain" id="relay-chain" style="display:none;"></div>
+          </div>
+          <div class="free-bar collapsed" id="free-bar">
+            <div class="free-head">
+              <span class="relay-title" style="color:#c2410c;">🔥 自由讨论</span>
+              <select class="free-sel" id="free-duration" title="讨论时间上限">
+                <option value="3">3分钟</option>
+                <option value="5" selected>5分钟</option>
+                <option value="10">10分钟</option>
+                <option value="0">不限时</option>
+              </select>
+              <select class="free-sel" id="free-per-ai" title="单 AI 发言上限">
+                <option value="0" selected>不限轮</option>
+                <option value="2">每人2条</option>
+                <option value="3">每人3条</option>
+                <option value="5">每人5条</option>
+              </select>
+              <select class="free-sel" id="free-valve" title="全场安全阀总条数上限">
+                <option value="8">安全阀8条</option>
+                <option value="12">安全阀12条</option>
+                <option value="20" selected>安全阀20条</option>
+                <option value="30">安全阀30条</option>
+              </select>
+              <select class="free-sel" id="free-cooldown" title="单 AI 发言冷却">
+                <option value="15">快15s</option>
+                <option value="30" selected>标准30s</option>
+                <option value="60">慢60s</option>
+              </select>
+              <label class="free-chk"><input type="checkbox" id="free-pm-summary" checked /> 到点PM总结</label>
+              <button type="button" class="relay-preset" id="free-test-preset" title="5分钟 / 每人2条 / 安全阀8条 / 冷却30s">🧪小参数联调</button>
+            </div>
+            <div class="free-note">💡 讨论期四家只发评论不改标签；Muse 含人工批准延迟预期（先到截止或满安全阀即收口）。</div>
           </div>
           <div class="input-row">
             <textarea id="msg-input" rows="1" placeholder="发消息…（Ctrl/Cmd+Enter 发送）"></textarea>
@@ -844,6 +902,7 @@
     };
     let relayQueue = [];
     let newRelayQueue = [];
+    let freeModeActive = false;
 
     const $ = id => document.getElementById(id);
 
@@ -1037,7 +1096,7 @@
         }
 
         if (!line.trim()) { i++; continue; }
-        const rTag = line.trim().match(/^\[(发言顺序|当前棒次|接力交棒|接力完成)[:：]\s*([^\]]+)\]$/);
+        const rTag = line.trim().match(/^\[(发言顺序|当前棒次|接力交棒|接力完成|模式|截止|单AI上限|结束总结|自由讨论续时|自由讨论结束|注)[:：]\s*([^\]]+)\]$/);
         if (rTag) {
           html += `<div class="relay-tag"><span class="rt-k">${esc(rTag[1])}</span><span>${esc(rTag[2])}</span></div>`;
           i++;
@@ -1155,6 +1214,107 @@
       return relay;
     }
 
+    function formatIsoCst(ms) {
+      const d = new Date((Number(ms) || Date.now()) + 8 * 3600 * 1000);
+      const p = n => String(n).padStart(2, "0");
+      return `${d.getUTCFullYear()}-${p(d.getUTCMonth() + 1)}-${p(d.getUTCDate())} ${p(d.getUTCHours())}:${p(d.getUTCMinutes())}:${p(d.getUTCSeconds())}+08:00`;
+    }
+
+    function formatFreeChatDirective(cfg, nowMs = Date.now()) {
+      const c = cfg || {};
+      const dur = Number(c.durationMin) || 0;
+      const perAi = Number(c.perAiLimit) || 0;
+      const valve = Number(c.safetyValve) || 20;
+      const cd = Number(c.cooldownSec) || 30;
+      const pmSum = c.pmSummary !== false;
+      const deadlineMs = dur > 0 ? nowMs + dur * 60000 : 0;
+      const dlText = deadlineMs ? `${formatIsoCst(deadlineMs)} (${dur}分钟)` : "不限时";
+      const aiText = perAi > 0 ? `${perAi}条` : "不限";
+      const pmText = pmSum ? "Antigravity" : "关闭";
+      return {
+        deadlineMs,
+        block: [
+          "[模式: 自由讨论]",
+          `[截止: ${dlText}]`,
+          `[单AI上限: ${aiText} | 全场安全阀: ${valve}条 | 冷却: ${cd}s]`,
+          `[结束总结: ${pmText}]`,
+          "[注: 讨论期零改标；Muse 含人工批准延迟预期]"
+        ].join("\n")
+      };
+    }
+
+    function parseFreeChatState(issue, comments) {
+      const seq = [
+        { id: "issue-" + (issue?.id || 0), body: issue?.body || "", created_at: issue?.created_at || "" },
+        ...(Array.isArray(comments) ? comments : [])
+      ];
+      let state = null;
+      seq.forEach(m => {
+        const p = parseSender(m.body);
+        const cleanDir = stripNonDirectiveText(m.body);
+        if (p.role === "me") {
+          if (hasRealStopCommand(m.body)) {
+            state = null;
+            return;
+          }
+          if (/\[模式[:：]\s*自由讨论\]/.test(cleanDir)) {
+            const dlMatch = cleanDir.match(/\[截止[:：]\s*(\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}:\d{2}[+-]\d{2}:\d{2})/);
+            const deadlineMs = dlMatch ? (Date.parse(dlMatch[1].replace(" ", "T")) || 0) : 0;
+            const aiLimMatch = cleanDir.match(/单AI上限[:：]\s*(\d+)\s*条/);
+            const perAiLimit = aiLimMatch ? parseInt(aiLimMatch[1], 10) : 0;
+            const valveMatch = cleanDir.match(/全场安全阀[:：]\s*(\d+)\s*条/);
+            const safetyValve = valveMatch ? parseInt(valveMatch[1], 10) : 20;
+            const cdMatch = cleanDir.match(/冷却[:：]\s*(\d+)\s*s/);
+            const cooldownSec = cdMatch ? parseInt(cdMatch[1], 10) : 30;
+            const pmMatch = cleanDir.match(/结束总结[:：]\s*([^\]]+)\]/);
+            const pmSummary = pmMatch ? !/关闭/.test(pmMatch[1]) : true;
+            state = {
+              sessionId: m.id,
+              deadlineMs,
+              perAiLimit,
+              safetyValve,
+              cooldownSec,
+              pmSummary,
+              aiCount: 0,
+              perAiCounts: { ag: 0, muse: 0, doubao: 0, wb: 0 },
+              ended: false
+            };
+          } else if (state) {
+            const extMatch = cleanDir.match(/\[自由讨论续时[:：][^\]\n]*?新截止[:：]\s*(\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}:\d{2}[+-]\d{2}:\d{2})\]/);
+            if (extMatch) {
+              const newDl = Date.parse(extMatch[1].replace(" ", "T"));
+              if (newDl) state.deadlineMs = newDl;
+              state.ended = false;
+            } else if (/\[自由讨论结束[:：]/.test(cleanDir)) {
+              state.ended = true;
+            } else {
+              state = null;
+            }
+          }
+        } else if (state) {
+          if (p.role === "ag" && /\[自由讨论结束[:：]|\[自由讨论总结[:：]|\[待用户拍板\]/.test(cleanDir)) {
+            state.ended = true;
+          } else if (!state.ended) {
+            state.aiCount++;
+            state.perAiCounts[p.role] = (state.perAiCounts[p.role] || 0) + 1;
+          }
+        }
+      });
+      return state;
+    }
+
+    function renderFreeBar() {
+      const fBar = $("free-bar");
+      const fBtn = $("free-toggle-btn");
+      const sendBtn = $("send-btn");
+      if (fBar) fBar.classList.toggle("collapsed", !freeModeActive);
+      if (fBtn) fBtn.classList.toggle("active", freeModeActive);
+      if (sendBtn) {
+        if (freeModeActive) sendBtn.textContent = "🔥 开启自由讨论";
+        else sendBtn.textContent = relayQueue.length ? `接力发送 (${relayQueue.length}棒)` : "发送";
+      }
+    }
+
     function renderRelayBar(forceExpand = false) {
       const barEl = $("relay-bar");
       const toggleBtn = $("relay-toggle-btn");
@@ -1163,7 +1323,13 @@
       const chainEl = $("relay-chain");
       const sendBtn = $("send-btn");
       if (!cntEl || !clrBtn || !chainEl || !sendBtn) return;
-      if (forceExpand || relayQueue.length > 0) relayBarExpanded = true;
+      if (forceExpand || relayQueue.length > 0) {
+        relayBarExpanded = true;
+        if (freeModeActive) {
+          freeModeActive = false;
+          renderFreeBar();
+        }
+      }
       if (barEl) barEl.classList.toggle("collapsed", !relayBarExpanded);
       if (toggleBtn) {
         toggleBtn.classList.toggle("active", relayBarExpanded || relayQueue.length > 0);
@@ -1172,7 +1338,8 @@
       cntEl.textContent = `${relayQueue.length}/${RELAY_MAX}`;
       clrBtn.style.display = relayQueue.length ? "inline-flex" : "none";
       document.querySelectorAll("#relay-bar .relay-add").forEach(b => { b.disabled = relayQueue.length >= RELAY_MAX; });
-      sendBtn.textContent = relayQueue.length ? `接力发送 (${relayQueue.length}棒)` : "发送";
+      if (freeModeActive) sendBtn.textContent = "🔥 开启自由讨论";
+      else sendBtn.textContent = relayQueue.length ? `接力发送 (${relayQueue.length}棒)` : "发送";
       if (!relayQueue.length) {
         chainEl.style.display = "none";
         chainEl.innerHTML = "";
@@ -1231,9 +1398,11 @@
         suspectSig = true;
       }
       const roundMatch = clean.match(/自动轮次\s*(\d+)\/(\d+)/);
-      const round = roundMatch ? roundMatch[0] : "";
-      const roundNum = roundMatch ? parseInt(roundMatch[1], 10) : 0;
-      if (round) clean = clean.replace(/\r?\n?自动轮次\s*\d+\/\d+\s*$/, "").trim();
+      const freeMatch = !roundMatch ? clean.match(/自由发言\s*(?:#(\d+)|(\d+)\/(\d+))/) : null;
+      const round = roundMatch ? roundMatch[0] : (freeMatch ? freeMatch[0] : "");
+      const roundNum = roundMatch ? parseInt(roundMatch[1], 10) : (freeMatch ? (parseInt(freeMatch[1] || freeMatch[2], 10) || 0) : 0);
+      if (roundMatch) clean = clean.replace(/\r?\n?自动轮次\s*\d+\/\d+\s*$/, "").trim();
+      else if (freeMatch) clean = clean.replace(/\r?\n?自由发言\s*(?:#\d+|\d+\/\d+)\s*$/, "").trim();
       return { role, name, avatarText, roleBadge, suspectSig, clean, round, roundNum };
     }
 
@@ -1266,7 +1435,7 @@
 
     function isAiWaiting(iss) {
       if (!iss || !iss.labels) return false;
-      return iss.labels.some(l => AI_WAIT_LABELS.includes(l.name));
+      return iss.labels.some(l => AI_WAIT_LABELS.includes(l.name) || l.name === "自由讨论中");
     }
 
     function formatWaitElapsed(ms) {
@@ -1454,12 +1623,52 @@
         const since = Number(btn.dataset.batonSince || 0);
         btn.classList.toggle("urgent", since > 0 && (now - since) >= 120000);
       });
+      document.querySelectorAll(".free-strip[data-free-deadline]").forEach(stripEl => {
+        const clk = stripEl.querySelector(".free-clock");
+        if (!clk) return;
+        const ended = stripEl.dataset.freeEnded === "1";
+        const dl = Number(stripEl.dataset.freeDeadline || 0);
+        const valve = Number(stripEl.dataset.freeValve || 0);
+        const cnt = Number(stripEl.dataset.freeCount || 0);
+        if (ended || (valve > 0 && cnt >= valve)) {
+          stripEl.classList.remove("free-soon");
+          stripEl.classList.add("free-expired");
+          clk.textContent = ended ? "已结束" : "已满额";
+          return;
+        }
+        if (dl <= 0) {
+          stripEl.classList.remove("free-soon", "free-expired");
+          clk.textContent = "不限时";
+          return;
+        }
+        const remMs = dl - now;
+        if (remMs <= 0) {
+          stripEl.classList.remove("free-soon");
+          stripEl.classList.add("free-expired");
+          clk.textContent = "已到点";
+        } else {
+          const sec = Math.ceil(remMs / 1000);
+          const mm = String(Math.floor(sec / 60)).padStart(2, "0");
+          const ss = String(sec % 60).padStart(2, "0");
+          stripEl.classList.remove("free-expired");
+          stripEl.classList.toggle("free-soon", remMs <= 30000);
+          clk.textContent = `剩余 ${mm}:${ss}`;
+        }
+      });
     }
 
     function updateAiWaitBar() {
       const bar = $("ai-wait-bar");
       const textEl = $("ai-wait-text");
       if (!currentIssue) { bar.classList.remove("show"); return; }
+      if (currentIssue.labels.some(l => l.name === "自由讨论中")) {
+        const base = "🔥 自由讨论进行中 · 3s 实时监测中（Muse 含人工批准延迟预期）";
+        textEl.dataset.baseText = base;
+        textEl.textContent = base;
+        bar.classList.add("show");
+        tickWaitClocks();
+        return;
+      }
       const names = [];
       if (currentIssue.labels.some(l => l.name === "待Antigravity")) names.push("Antigravity");
       if (currentIssue.labels.some(l => l.name === "待Muse")) names.push("Meta Muse");
@@ -1552,13 +1761,24 @@
           relayRescueHtml = `<button type="button" class="relay-rescue" data-rescue="nudge" data-baton-since="${bTs}" title="提醒当前棒次立即处理">🔔 催一下</button><button type="button" class="relay-rescue skip" data-rescue="skip" data-baton-since="${bTs}" title="跳过卡住的本棒并交下一棒">⏭ 跳过</button>`;
         }
       }
+      const freeState = parseFreeChatState(currentIssue, currentComments);
+      let freeStripHtml = "";
+      if (freeState && (lblSet.has("自由讨论中") || !freeState.ended)) {
+        const valveLabel = freeState.safetyValve > 0 ? `${freeState.aiCount}/${freeState.safetyValve}条` : `${freeState.aiCount}条`;
+        freeStripHtml = `<span class="free-strip" data-free-deadline="${freeState.deadlineMs || 0}" data-free-ended="${freeState.ended ? 1 : 0}" data-free-valve="${freeState.safetyValve || 0}" data-free-count="${freeState.aiCount}" title="Muse 含人工批准延迟预期">🔥 自由聊 · <span class="free-clock">--:--</span> · ${valveLabel}</span>`;
+        if (!freeState.ended) {
+          freeStripHtml += `<button type="button" class="free-act" data-free-act="extend" title="延长截止时间 3 分钟">+3m</button><button type="button" class="free-act end" data-free-act="end" title="立即结束自由讨论并由 Antigravity 总结">⏹ 结束并总结</button>`;
+        }
+      }
+
       const pct = Math.min(100, Math.round((curRound / Math.max(1, limit)) * 100));
       const warnCls = curRound >= limit ? " warn" : "";
       const roundHtml = `<span class="round-pill${warnCls}" title="当前用户设置上限 ${limit} 轮">轮次 ${curRound}/${limit}<span class="round-bar"><span class="round-fill" style="width:${pct}%"></span></span></span>`;
 
-      strip.innerHTML = pillsHtml + resetFilterHtml + relayStripHtml + relayRescueHtml + auditBtnHtml + roundHtml;
+      strip.innerHTML = pillsHtml + resetFilterHtml + freeStripHtml + relayStripHtml + relayRescueHtml + auditBtnHtml + roundHtml;
       strip.style.display = "flex";
       strip._relayState = relayState;
+      strip._freeState = freeState;
       tickWaitClocks();
 
       const jBtn = $("jump-audit-btn");
@@ -1742,9 +1962,10 @@
       const gateHtml = showGate ? `
         <div class="decision-card">
           <div class="dec-actions">
-            <button type="button" class="dec-btn approve" data-dec="approve">✅ 同意定稿</button>
+            <button type="button" class="dec-btn approve" data-dec="approve-go">✅ 批准推进</button>
             <button type="button" class="dec-btn revise" data-dec="revise">🔁 打回重改</button>
             <button type="button" class="dec-btn handoff" data-dec="handoff">👉 转交下一棒</button>
+            <button type="button" class="dec-btn archive" data-dec="archive">📦 结题归档</button>
           </div>
           <div class="dec-handoff-row">
             <span>交给：</span>
@@ -1983,6 +2204,27 @@
         applyRoleFilter();
         return;
       }
+      const freeActBtn = e.target.closest(".free-act[data-free-act]");
+      if (freeActBtn) {
+        const fs = $("status-strip")._freeState;
+        if (!fs) return;
+        const act = freeActBtn.dataset.freeAct;
+        if (act === "extend") {
+          const newDl = Math.max(Date.now(), fs.deadlineMs || Date.now()) + 180000;
+          const text = `[自由讨论续时: +3分钟 | 新截止: ${formatIsoCst(newDl)}]`;
+          sendMessage(text, false, {
+            explicitAddLabels: ["自由讨论中"],
+            explicitRemoveLabels: ["待用户拍板", "已定稿"]
+          });
+        } else if (act === "end") {
+          const text = "自由讨论到此结束，请各方停止自由插话，由 @Antigravity 汇总共识与分歧收口。\n[自由讨论结束: 用户提前收网]";
+          sendMessage(text, false, {
+            explicitAddLabels: ["待Antigravity"],
+            explicitRemoveLabels: ["自由讨论中", "待Muse", "待豆包", "待WorkBuddy", "待用户拍板", "已定稿"]
+          });
+        }
+        return;
+      }
       const rescueBtn = e.target.closest(".relay-rescue[data-rescue]");
       if (rescueBtn) {
         const rs = $("status-strip")._relayState;
@@ -2069,8 +2311,14 @@
       if (decBtn) {
         const row = decBtn.closest(".msg-row");
         const mode = decBtn.dataset.dec;
-        if (mode === "approve") {
-          sendMessage("已确认同意，本议题定稿。\n[停止]", true, { markFinal: true });
+        if (mode === "approve-go") {
+          sendMessage("@Antigravity 已拍板批准，请按方案推进执行。", false, {
+            explicitAddLabels: ["待Antigravity"],
+            explicitRemoveLabels: ["待用户拍板", "已定稿"]
+          });
+        } else if (mode === "archive") {
+          if (!window.confirm("确认将整个房间归档为【已定稿】吗？归档后各方哨兵将忽略此房间。")) return;
+          sendMessage("已确认同意，本议题结题归档。\n[停止]", true, { markFinal: true });
         } else if (mode === "revise") {
           const snippet = (row?._rawClean || "").replace(/\s+/g, " ").trim().slice(0, 80);
           const roleMentionMap = { ag: "@Antigravity ", muse: "@Muse ", doubao: "@豆包 ", wb: "@WorkBuddy " };
@@ -2280,9 +2528,19 @@
       if (!raw) return;
 
       const limit = $("round-limit").value;
-      const activeRelay = (!forceStop && overrideText === undefined && relayQueue.length) ? [...relayQueue] : [];
+      const activeFree = (!forceStop && overrideText === undefined && freeModeActive);
+      const activeRelay = (!forceStop && !activeFree && overrideText === undefined && relayQueue.length) ? [...relayQueue] : [];
       let finalBody = raw;
-      if (activeRelay.length) {
+      if (activeFree) {
+        const fd = formatFreeChatDirective({
+          durationMin: $("free-duration")?.value,
+          perAiLimit: $("free-per-ai")?.value,
+          safetyValve: $("free-valve")?.value,
+          cooldownSec: $("free-cooldown")?.value,
+          pmSummary: $("free-pm-summary")?.checked !== false
+        });
+        finalBody += `\n${fd.block}`;
+      } else if (activeRelay.length) {
         const rd = formatRelayDirective(activeRelay, limit);
         if (rd) {
           finalBody += `\n${rd.block}`;
@@ -2306,6 +2564,10 @@
         $("msg-input").value = "";
         $("msg-input").style.height = "38px";
         clearDraft(targetNum);
+        if (activeFree) {
+          freeModeActive = false;
+          renderFreeBar();
+        }
         if (activeRelay.length) {
           relayQueue = [];
           renderRelayBar();
@@ -2327,10 +2589,17 @@
           (opts.explicitRemoveLabels || []).forEach(lb => { if (curLabels.has(lb)) toRemove.push(lb); });
         } else if (opts.markFinal) {
           AI_WAIT_LABELS.forEach(lb => { if (curLabels.has(lb)) toRemove.push(lb); });
+          if (curLabels.has("自由讨论中")) toRemove.push("自由讨论中");
           if (curLabels.has("待用户拍板")) toRemove.push("待用户拍板");
           if (!curLabels.has("已定稿")) toAdd.push("已定稿");
         } else if (forceStop || hasRealStopCommand(finalBody)) {
           AI_WAIT_LABELS.forEach(lb => { if (curLabels.has(lb)) toRemove.push(lb); });
+          if (curLabels.has("自由讨论中")) toRemove.push("自由讨论中");
+        } else if (activeFree) {
+          if (!curLabels.has("自由讨论中")) toAdd.push("自由讨论中");
+          AI_WAIT_LABELS.forEach(lb => { if (curLabels.has(lb)) toRemove.push(lb); });
+          if (curLabels.has("待用户拍板")) toRemove.push("待用户拍板");
+          if (curLabels.has("已定稿")) toRemove.push("已定稿");
         } else if (activeRelay.length) {
           const firstLabel = RELAY_AI_META[activeRelay[0]].label;
           if (!curLabels.has(firstLabel)) toAdd.push(firstLabel);
@@ -2490,9 +2759,32 @@
     });
     $("relay-toggle-btn").addEventListener("click", () => {
       relayBarExpanded = !relayBarExpanded;
+      if (relayBarExpanded && freeModeActive) {
+        freeModeActive = false;
+        renderFreeBar();
+      }
       renderRelayBar();
       const box = $("messages");
       if (box && stickToBottom) box.scrollTop = box.scrollHeight;
+    });
+    $("free-toggle-btn").addEventListener("click", () => {
+      freeModeActive = !freeModeActive;
+      if (freeModeActive) {
+        relayQueue = [];
+        relayBarExpanded = false;
+        renderRelayBar();
+      }
+      renderFreeBar();
+      const box = $("messages");
+      if (box && stickToBottom) box.scrollTop = box.scrollHeight;
+    });
+    $("free-test-preset").addEventListener("click", () => {
+      if ($("free-duration")) $("free-duration").value = "5";
+      if ($("free-per-ai")) $("free-per-ai").value = "2";
+      if ($("free-valve")) $("free-valve").value = "8";
+      if ($("free-cooldown")) $("free-cooldown").value = "30";
+      if ($("free-pm-summary")) $("free-pm-summary").checked = true;
+      toast("已切换小参数联调预设 (5m/2条/阀8)");
     });
     document.querySelectorAll("#relay-bar .relay-add[data-relay]").forEach(btn => {
       btn.addEventListener("click", () => {
@@ -2634,6 +2926,7 @@
       syncViewport(false);
       renderRelayBar();
       renderNewRelayBar();
+      renderFreeBar();
       updateNotifyBtnUI();
       if (!waitTimerId) waitTimerId = setInterval(tickWaitClocks, 1000);
 
