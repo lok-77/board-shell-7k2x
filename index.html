@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <!-- chatroom-ui-v2.6 -->
+  <!-- chatroom-ui-v2.7 -->
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -572,6 +572,44 @@
     .free-act.end { border-color: rgba(225,29,72,0.42); background: rgba(225,29,72,0.1); color: #be123c; }
     html[data-theme="dark"] .free-act { color: #fdba74; }
     html[data-theme="dark"] .free-act.end { color: #fda4af; }
+
+    /* v2.7 双档关哨兵 + 回执追踪 + 临时 PM 代理 */
+    .mini-btn.sleep { background: rgba(245,158,11,0.18); color: #b45309; }
+    .mini-btn.hard-off { background: rgba(148,163,184,0.22); color: var(--muted); opacity: 0.78; }
+    html[data-theme="dark"] .mini-btn.sleep { color: #fbbf24; }
+    .power-pill {
+      display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 999px;
+      font-size: 11px; font-weight: 700; white-space: nowrap; flex-shrink: 0; border: 1px solid var(--border); font-family: inherit;
+    }
+    .power-pill.sleep { background: rgba(245,158,11,0.16); border-color: rgba(245,158,11,0.45); color: #b45309; }
+    .power-pill.hard { background: rgba(148,163,184,0.18); border-color: rgba(148,163,184,0.45); color: var(--muted); }
+    .power-pill.wake { background: rgba(16,185,129,0.14); border-color: rgba(16,185,129,0.45); color: #047857; cursor: pointer; }
+    html[data-theme="dark"] .power-pill.sleep { color: #fbbf24; }
+    html[data-theme="dark"] .power-pill.wake { color: #34d399; }
+    .pm-pill {
+      display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 999px;
+      background: rgba(124,58,237,0.13); border: 1px solid rgba(124,58,237,0.38); color: #6d28d9;
+      font-size: 11px; font-weight: 700; cursor: pointer; white-space: nowrap; flex-shrink: 0; font-family: inherit;
+    }
+    html[data-theme="dark"] .pm-pill { color: #c4b5fd; }
+    .power-box {
+      padding: 10px 12px; border-radius: 12px; background: var(--chip-bg); border: 1px solid var(--border);
+      margin-bottom: 10px; display: flex; flex-direction: column; gap: 7px;
+    }
+    .receipt-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .rc-chip {
+      padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700;
+      background: var(--panel-solid); border: 1px solid var(--border); color: var(--muted);
+    }
+    .rc-chip.ok { background: rgba(16,185,129,0.14); border-color: rgba(16,185,129,0.45); color: #047857; }
+    html[data-theme="dark"] .rc-chip.ok { color: #34d399; }
+    .pm-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+    .pm-btn {
+      border: 1px solid var(--border); background: var(--panel-solid); color: var(--text);
+      padding: 7px 9px; border-radius: 10px; font-size: 12px; font-weight: 700; cursor: pointer; font-family: inherit; text-align: left;
+    }
+    .pm-btn.active { border-color: #7c3aed; background: rgba(124,58,237,0.12); color: #6d28d9; }
+    html[data-theme="dark"] .pm-btn.active { color: #c4b5fd; }
     .dec-handoff-row { display: none; flex-wrap: wrap; gap: 6px; padding-top: 4px; border-top: 1px dashed var(--border); align-items: center; font-size: 11.5px; color: var(--muted); }
     .dec-handoff-row.open { display: flex; }
 
@@ -674,6 +712,7 @@
             <span class="live-dot" id="poll-badge" title="点击立即同步"><i></i><span id="poll-text">3s</span></span>
             <button class="mini-btn" id="compare-btn" title="本轮四方并排对比">📊</button>
             <button class="mini-btn" id="notify-btn" title="提醒开关（提示音 + 桌面通知）">🔔</button>
+            <button class="mini-btn" id="power-btn" title="哨兵开关与临时 PM 管理">🔌</button>
             <button class="mini-btn" id="theme-btn" title="切换浅色/深色主题">🌙</button>
             <button class="mini-btn" id="refresh-btn" title="立即刷新">↻</button>
             <button class="mini-btn" id="top-settings-btn" title="连接设置">⚙️</button>
@@ -844,6 +883,41 @@
     </div>
   </div>
 
+  <!-- Power & Temp PM Modal -->
+  <div class="modal-bg" id="power-modal">
+    <div class="modal">
+      <h2>🔌 哨兵开关与临时 PM 控制台</h2>
+      <div class="power-box">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12.5px;font-weight:800;">
+          <span id="power-status-text">当前状态：正常值守中</span>
+          <span id="power-receipt-summary" style="font-size:11.5px;color:var(--muted);"></span>
+        </div>
+        <div class="receipt-row" id="power-receipt-row"></div>
+        <div style="display:flex;flex-direction:column;gap:6px;margin-top:2px;">
+          <button type="button" class="btn-sec" id="power-sleep-btn" style="text-align:left;">🛌 深度休眠（推荐，低频守门，手机可一键唤醒）</button>
+          <button type="button" class="btn-danger" id="power-hard-btn" style="margin-right:0;text-align:left;">🔌 彻底断开（真退进程并锁停看门狗，下次需手动重开）</button>
+          <button type="button" class="btn-pri" id="power-wake-btn">🔔 一键唤醒全员</button>
+        </div>
+      </div>
+      <div class="power-box" style="margin-bottom:0;">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12.5px;font-weight:800;">
+          <span>👑 临时 PM 代理管家</span>
+          <span id="pm-current-text" style="font-size:11.5px;color:var(--muted);">正式 PM: Antigravity</span>
+        </div>
+        <div style="font-size:11.5px;color:var(--muted);line-height:1.45;">反重力额度耗尽时可指定代理管家维持日常汇总与自由讨论收口（期间尽量不做系统升级改造）。</div>
+        <div class="pm-grid">
+          <button type="button" class="pm-btn" data-pm-set="ag">🔄 恢复正式 PM (Antigravity)</button>
+          <button type="button" class="pm-btn" data-pm-set="wb">👑 指定 WorkBuddy (顺位1)</button>
+          <button type="button" class="pm-btn" data-pm-set="doubao">👑 指定 豆包 (顺位2)</button>
+          <button type="button" class="pm-btn" data-pm-set="muse">👑 指定 Muse (顺位3)</button>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn-sec" id="close-power-btn">关闭</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     const LS_REPO = "jp_chat_repo_v1";
     const LS_TOKEN = "jp_chat_pat_v1";
@@ -903,6 +977,8 @@
     let relayQueue = [];
     let newRelayQueue = [];
     let freeModeActive = false;
+    let localPollPaused = false;
+    let powerGraceUntilTs = 0;
 
     const $ = id => document.getElementById(id);
 
@@ -1018,6 +1094,7 @@
       s = s.replace(/@WorkBuddy/g, '<span class="mention wb">@WorkBuddy</span>');
       s = s.replace(/@两位|@全员/g, m => `<span class="mention both">${m}</span>`);
       s = s.replace(/\[停止\]|\[待用户拍板\]/g, m => `<span class="mention stop">${m}</span>`);
+      s = s.replace(/\[提请PM汇入拍板\]/g, '<span class="mention both">[提请PM汇入拍板]</span>');
       s = s.replace(/\u0000T(\d+)\u0000/g, (_, idx) => tokens[Number(idx)]);
       return s;
     }
@@ -1096,7 +1173,7 @@
         }
 
         if (!line.trim()) { i++; continue; }
-        const rTag = line.trim().match(/^\[(发言顺序|当前棒次|接力交棒|接力完成|模式|截止|单AI上限|结束总结|自由讨论续时|自由讨论结束|注)[:：]\s*([^\]]+)\]$/);
+        const rTag = line.trim().match(/^\[(发言顺序|当前棒次|接力交棒|接力完成|模式|截止|单AI上限|结束总结|自由讨论续时|自由讨论结束|注|关闭哨兵|唤醒哨兵|指定临时PM|恢复正式PM|下线回执|提请PM汇入拍板)[:：]\s*([^\]]+)\]$/);
         if (rTag) {
           html += `<div class="relay-tag"><span class="rt-k">${esc(rTag[1])}</span><span>${esc(rTag[2])}</span></div>`;
           i++;
@@ -1160,6 +1237,7 @@
 
     function hasDecisionGate(cleanBody) {
       const dir = stripNonDirectiveText(cleanBody);
+      if (/\[接力交棒[:：]/.test(dir)) return false;
       return /\[(?:待用户拍板|待核|需要用户确认|接力完成)(?:[:：][^\]]*)?\]/.test(dir);
     }
 
@@ -1301,6 +1379,103 @@
         }
       });
       return state;
+    }
+
+    function parseSentinelPowerState(issue, comments) {
+      const seq = [
+        { id: "issue-" + (issue?.id || 0), body: issue?.body || "", created_at: issue?.created_at || "" },
+        ...(Array.isArray(comments) ? comments : [])
+      ];
+      let state = { mode: "active", sinceId: 0, receipts: { ag: false, muse: false, doubao: false, wb: false }, receiptCount: 0 };
+      seq.forEach(m => {
+        const p = parseSender(m.body);
+        const cleanDir = stripNonDirectiveText(m.body);
+        if (p.role === "me") {
+          if (/\[关闭哨兵[:：]\s*深度休眠\]/.test(cleanDir)) {
+            state = { mode: "sleep", sinceId: m.id, receipts: { ag: false, muse: false, doubao: false, wb: false }, receiptCount: 0 };
+          } else if (/\[关闭哨兵[:：]\s*彻底断开\]/.test(cleanDir)) {
+            state = { mode: "hard_off", sinceId: m.id, receipts: { ag: false, muse: false, doubao: false, wb: false }, receiptCount: 0 };
+          } else if (/\[唤醒哨兵\]/.test(cleanDir)) {
+            state = { mode: "active", sinceId: m.id, receipts: { ag: false, muse: false, doubao: false, wb: false }, receiptCount: 0 };
+          }
+        } else if (state.mode === "sleep" || state.mode === "hard_off") {
+          if (Object.prototype.hasOwnProperty.call(state.receipts, p.role) && !state.receipts[p.role]) {
+            state.receipts[p.role] = true;
+            state.receiptCount++;
+          }
+        }
+      });
+      return state;
+    }
+
+    function parseActivePmRole(issue, comments) {
+      const seq = [
+        { id: "issue-" + (issue?.id || 0), body: issue?.body || "" },
+        ...(Array.isArray(comments) ? comments : [])
+      ];
+      let pm = { role: "ag", isTemp: false };
+      seq.forEach(m => {
+        const p = parseSender(m.body);
+        if (p.role !== "me") return;
+        const cleanDir = stripNonDirectiveText(m.body);
+        const pmMatch = cleanDir.match(/\[指定临时PM[:：]\s*([^\]]+)\]/);
+        if (pmMatch) {
+          const k = normalizeRelayKey(pmMatch[1]);
+          if (k) pm = { role: k, isTemp: k !== "ag" };
+        } else if (/\[恢复正式PM[:：]/.test(cleanDir)) {
+          pm = { role: "ag", isTemp: false };
+        }
+      });
+      return pm;
+    }
+
+    function renderPowerModal() {
+      const pSt = parseSentinelPowerState(currentIssue, currentComments);
+      const pmSt = parseActivePmRole(currentIssue, currentComments);
+      const lblSet = new Set((currentIssue?.labels || []).map(l => l.name));
+      const mode = lblSet.has("哨兵已关闭") ? "hard_off" : (lblSet.has("哨兵休眠中") ? "sleep" : pSt.mode);
+      const stText = $("power-status-text");
+      const rcSum = $("power-receipt-summary");
+      const rcRow = $("power-receipt-row");
+      const pmText = $("pm-current-text");
+      if (stText) {
+        stText.textContent = mode === "hard_off"
+          ? "当前状态：🔌 已彻底断开"
+          : (mode === "sleep" ? "当前状态：🛌 深度休眠中" : "当前状态：🟢 正常值守中");
+      }
+      if (rcSum) {
+        rcSum.textContent = (mode === "sleep" || mode === "hard_off")
+          ? `下线回执 ${pSt.receiptCount}/4${localPollPaused ? " · 网页已停刷" : " · 收集回执中"}`
+          : (localPollPaused ? "网页轮询已暂停" : "网页 3s 实时监测");
+      }
+      if (rcRow) {
+        const items = [
+          { k: "ag", label: "A 反重力" },
+          { k: "muse", label: "M Muse" },
+          { k: "doubao", label: "豆 豆包" },
+          { k: "wb", label: "W WorkBuddy" }
+        ];
+        rcRow.innerHTML = items.map(it => {
+          const ok = !!pSt.receipts[it.k];
+          return `<span class="rc-chip${ok ? " ok" : ""}">${ok ? "✓" : "·"} ${it.label}</span>`;
+        }).join("");
+      }
+      if (pmText) {
+        const canon = RELAY_AI_META[pmSt.role]?.canon || "Antigravity";
+        pmText.textContent = pmSt.isTemp ? `代理 PM: ${canon}` : "正式 PM: Antigravity";
+      }
+      document.querySelectorAll("[data-pm-set]").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.pmSet === pmSt.role);
+      });
+    }
+
+    function triggerWakeAll() {
+      localPollPaused = false;
+      powerGraceUntilTs = 0;
+      sendMessage("全员唤醒，恢复正常值守并各自回复 1 条简短就位回执（不改标签、不 @ 同伴）。\n[唤醒哨兵]", false, {
+        explicitAddLabels: [],
+        explicitRemoveLabels: ["哨兵休眠中", "哨兵已关闭", "待用户拍板"]
+      });
     }
 
     function renderFreeBar() {
@@ -1702,7 +1877,9 @@
       const spokeThisTurn = new Set();
       const auditIds = [];
       const checkAudit = (id, body) => {
-        if (/\[(?:待用户拍板|待核|需要用户确认)\]/.test(stripNonDirectiveText(body))) auditIds.push(String(id));
+        const dir = stripNonDirectiveText(body);
+        if (/\[接力交棒[:：]/.test(dir)) return;
+        if (/\[(?:待用户拍板|待核|需要用户确认)\]/.test(dir)) auditIds.push(String(id));
       };
       checkAudit("issue-" + currentIssue.id, currentIssue.body);
 
@@ -1771,14 +1948,42 @@
         }
       }
 
+      const powerState = parseSentinelPowerState(currentIssue, currentComments);
+      const pmState = parseActivePmRole(currentIssue, currentComments);
+      const isSleepMode = lblSet.has("哨兵休眠中") || (powerState.mode === "sleep" && !lblSet.has("哨兵已关闭"));
+      const isHardOffMode = lblSet.has("哨兵已关闭") || (powerState.mode === "hard_off" && !lblSet.has("哨兵休眠中"));
+      let powerStripHtml = "";
+      if (isSleepMode) {
+        powerStripHtml = `<span class="power-pill sleep">🛌 休眠中 (回执 ${powerState.receiptCount}/4)</span><button type="button" class="power-pill wake" data-power-act="wake">🔔 唤醒</button>`;
+      } else if (isHardOffMode) {
+        powerStripHtml = `<span class="power-pill hard">🔌 已断开 (回执 ${powerState.receiptCount}/4)</span>`;
+      }
+      const pmStripHtml = pmState.isTemp
+        ? `<button type="button" class="pm-pill" data-power-act="open-modal" title="点击管理或恢复正式 PM">👑 代理PM: ${esc(RELAY_AI_META[pmState.role]?.canon || pmState.role)}</button>`
+        : "";
+      const pBtn = $("power-btn");
+      if (pBtn) {
+        pBtn.classList.toggle("sleep", isSleepMode);
+        pBtn.classList.toggle("hard-off", isHardOffMode);
+        pBtn.textContent = isSleepMode ? "🛌" : "🔌";
+      }
+      if (isSleepMode || isHardOffMode) {
+        if (powerState.receiptCount >= 4 || powerGraceUntilTs === 0 || Date.now() >= powerGraceUntilTs) {
+          localPollPaused = true;
+        }
+      } else {
+        localPollPaused = false;
+      }
+
       const pct = Math.min(100, Math.round((curRound / Math.max(1, limit)) * 100));
       const warnCls = curRound >= limit ? " warn" : "";
       const roundHtml = `<span class="round-pill${warnCls}" title="当前用户设置上限 ${limit} 轮">轮次 ${curRound}/${limit}<span class="round-bar"><span class="round-fill" style="width:${pct}%"></span></span></span>`;
 
-      strip.innerHTML = pillsHtml + resetFilterHtml + freeStripHtml + relayStripHtml + relayRescueHtml + auditBtnHtml + roundHtml;
+      strip.innerHTML = pillsHtml + resetFilterHtml + powerStripHtml + pmStripHtml + freeStripHtml + relayStripHtml + relayRescueHtml + auditBtnHtml + roundHtml;
       strip.style.display = "flex";
       strip._relayState = relayState;
       strip._freeState = freeState;
+      if ($("power-modal")?.classList.contains("open")) renderPowerModal();
       tickWaitClocks();
 
       const jBtn = $("jump-audit-btn");
@@ -2204,6 +2409,16 @@
         applyRoleFilter();
         return;
       }
+      const powerActBtn = e.target.closest("[data-power-act]");
+      if (powerActBtn) {
+        const pAct = powerActBtn.dataset.powerAct;
+        if (pAct === "wake") triggerWakeAll();
+        else if (pAct === "open-modal") {
+          renderPowerModal();
+          $("power-modal").classList.add("open");
+        }
+        return;
+      }
       const freeActBtn = e.target.closest(".free-act[data-free-act]");
       if (freeActBtn) {
         const fs = $("status-strip")._freeState;
@@ -2312,8 +2527,10 @@
         const row = decBtn.closest(".msg-row");
         const mode = decBtn.dataset.dec;
         if (mode === "approve-go") {
-          sendMessage("@Antigravity 已拍板批准，请按方案推进执行。", false, {
-            explicitAddLabels: ["待Antigravity"],
+          const pm = parseActivePmRole(currentIssue, currentComments);
+          const pmMeta = RELAY_AI_META[pm.role] || RELAY_AI_META.ag;
+          sendMessage(`@${pmMeta.canon} 已拍板批准，请按方案推进执行。`, false, {
+            explicitAddLabels: [pmMeta.label],
             explicitRemoveLabels: ["待用户拍板", "已定稿"]
           });
         } else if (mode === "archive") {
@@ -2653,6 +2870,11 @@
     function schedulePoll() {
       if (pollTimer) clearTimeout(pollTimer);
       const badge = $("poll-badge");
+      if (localPollPaused) {
+        badge.className = "live-dot offline";
+        $("poll-text").textContent = "已暂停";
+        return;
+      }
       if (!navigator.onLine) {
         badge.className = "live-dot offline";
         $("poll-text").textContent = "离线";
@@ -2664,7 +2886,7 @@
 
       const interval = getPollInterval();
       pollTimer = setTimeout(async () => {
-        if (token && repo && !document.hidden && navigator.onLine) {
+        if (token && repo && !document.hidden && navigator.onLine && !localPollPaused) {
           await Promise.all([loadIssues(false), loadComments(false, false)]);
         }
         schedulePoll();
@@ -2841,8 +3063,64 @@
     $("msg-input").addEventListener("keydown", e => {
       if ((e.ctrlKey || e.metaKey) && e.key === "Enter") { e.preventDefault(); sendMessage(); }
     });
-    $("refresh-btn").addEventListener("click", () => syncNow(true));
-    $("poll-badge").addEventListener("click", () => syncNow(true));
+    $("refresh-btn").addEventListener("click", () => {
+      localPollPaused = false;
+      powerGraceUntilTs = Date.now() + 90000;
+      syncNow(true);
+    });
+    $("poll-badge").addEventListener("click", () => {
+      localPollPaused = false;
+      powerGraceUntilTs = Date.now() + 90000;
+      syncNow(true);
+    });
+    $("power-btn").addEventListener("click", () => {
+      renderPowerModal();
+      $("power-modal").classList.add("open");
+    });
+    $("close-power-btn").addEventListener("click", () => $("power-modal").classList.remove("open"));
+    $("power-sleep-btn").addEventListener("click", () => {
+      if (!window.confirm("确认让全员进入【深度休眠】吗？各 AI 将先回复 1 条下线回执后切入低频守门。")) return;
+      localPollPaused = false;
+      powerGraceUntilTs = Date.now() + 90000;
+      $("power-modal").classList.remove("open");
+      sendMessage("全员进入深度休眠，请各自回复 1 条简短下线回执（不改标签、不 @ 同伴）后切入 10~15 分钟低频守门模式。\n[关闭哨兵: 深度休眠]", false, {
+        explicitAddLabels: ["哨兵休眠中"],
+        explicitRemoveLabels: AI_WAIT_LABELS.concat(["自由讨论中", "哨兵已关闭", "待用户拍板"])
+      });
+    });
+    $("power-hard-btn").addEventListener("click", () => {
+      if (!window.confirm("确认【彻底断开】所有哨兵吗？各 AI 回执后将退出进程并锁停看门狗，下次需手动去电脑/Muse网页重开！")) return;
+      localPollPaused = false;
+      powerGraceUntilTs = Date.now() + 90000;
+      $("power-modal").classList.remove("open");
+      sendMessage("全员彻底关闭哨兵并断开连接，请各自回复 1 条简短下线回执（不改标签、不 @ 同伴）后立即退出进程并锁停看门狗。\n[关闭哨兵: 彻底断开]", false, {
+        explicitAddLabels: ["哨兵已关闭"],
+        explicitRemoveLabels: AI_WAIT_LABELS.concat(["自由讨论中", "哨兵休眠中", "待用户拍板"])
+      });
+    });
+    $("power-wake-btn").addEventListener("click", () => {
+      $("power-modal").classList.remove("open");
+      triggerWakeAll();
+    });
+    document.querySelectorAll("[data-pm-set]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const key = btn.dataset.pmSet;
+        const meta = RELAY_AI_META[key];
+        if (!meta) return;
+        $("power-modal").classList.remove("open");
+        if (key === "ag") {
+          sendMessage("[恢复正式PM: Antigravity]\n正式 PM 恢复值守，请原临时 PM 交接期间要点并退回普通成员身份。", false, {
+            explicitAddLabels: ["待Antigravity"],
+            explicitRemoveLabels: ["待用户拍板", "待WorkBuddy", "待豆包", "待Muse"]
+          });
+        } else {
+          sendMessage(`@${meta.canon} 正式 PM 暂离，即日起指定你为临时 PM（仅维持日常讨论与自由讨论总结收口，期间尽量不做系统升级改造）。\n[指定临时PM: ${meta.canon}]`, false, {
+            explicitAddLabels: [meta.label],
+            explicitRemoveLabels: ["待用户拍板", "已定稿"]
+          });
+        }
+      });
+    });
 
     function closeSidebar() { $("sidebar").classList.remove("open"); $("backdrop").classList.remove("open"); }
     $("menu-btn").addEventListener("click", () => { $("sidebar").classList.add("open"); $("backdrop").classList.add("open"); });
